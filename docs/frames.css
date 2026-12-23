@@ -461,6 +461,32 @@
   color: var(--text-muted);
 }
 
+.frame-thinking-btn {
+  height: 52px;
+  min-width: 56px;
+  padding: 0 14px;
+  border-radius: 14px;
+  border: 1px solid var(--theme-border);
+  background: color-mix(in srgb, var(--theme-surface-soft) 86%, transparent);
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 160ms ease, background 160ms ease, color 160ms ease;
+}
+
+.frame-thinking-btn:hover {
+  border-color: var(--theme-primary);
+  color: var(--text-main);
+}
+
+.frame-thinking-btn.is-medium {
+  border-color: color-mix(in srgb, var(--theme-secondary) 45%, var(--theme-border));
+  background: color-mix(in srgb, var(--theme-secondary) 14%, var(--theme-surface-soft));
+  color: var(--theme-secondary);
+}
+
 .frame-progress-note {
   font-size: 12.5px;
   color: var(--theme-primary);

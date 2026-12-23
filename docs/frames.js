@@ -992,7 +992,8 @@
           typeHint,
           visualSummary: visualData?.sceneSummary || '',
           directorHint: hints.directorHint || '',
-          modelOverride
+          modelOverride,
+          thinkingLevel: (localStorage.getItem('sf_frame_thinking_level') === 'medium' ? 'medium' : 'low')
         })
       });
       const data = await res.json().catch(() => ({}));
@@ -2494,6 +2495,25 @@
         }
       });
     });
+
+    const thinkBtn = $('frame-thinking-btn');
+    if (thinkBtn) {
+      const syncThinkBtn = (lvl) => {
+        const isMed = lvl === 'medium';
+        thinkBtn.textContent = isMed ? 'Med' : 'Low';
+        thinkBtn.classList.toggle('is-medium', isMed);
+      };
+      let curThink = 'low';
+      try {
+        curThink = localStorage.getItem('sf_frame_thinking_level') === 'medium' ? 'medium' : 'low';
+      } catch { curThink = 'low'; }
+      syncThinkBtn(curThink);
+      thinkBtn.addEventListener('click', () => {
+        curThink = curThink === 'medium' ? 'low' : 'medium';
+        try { localStorage.setItem('sf_frame_thinking_level', curThink); } catch { /* ignore */ }
+        syncThinkBtn(curThink);
+      });
+    }
 
     $('frame-model-select')?.addEventListener('change', async (e) => {
       const nextModel = e.target.value;

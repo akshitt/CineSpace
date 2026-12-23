@@ -625,7 +625,7 @@ export default {
         const { candidate, model } = await callGemini(env, body.modelOverride, {
           contents: [{ role: 'user', parts: [{ inline_data: { mime_type: img.mimeType, data: img.data } }, { text: prompt }] }],
           generationConfig: { temperature: 0.2, maxOutputTokens: 900, responseMimeType: 'application/json', responseSchema: VISUAL_SCHEMA }
-        }, 'minimal');
+        }, body.thinkingLevel === 'medium' ? 'medium' : 'minimal');
 
         const parsed = extractJsonObject(extractText(candidate));
         if (!parsed) return jsonResponse({ error: 'Could not parse visual analysis JSON.' }, 502, cors);
@@ -703,7 +703,7 @@ export default {
           contents: [{ role: 'user', parts: [{ inline_data: { mime_type: img.mimeType, data: img.data } }, { text: prompt }] }],
           tools: [{ google_search: {} }],
           generationConfig: { temperature: 0.3, maxOutputTokens: 1200 }
-        }, 'low');
+        }, body.thinkingLevel === 'medium' ? 'medium' : 'low');
 
         const text = extractText(candidate);
         const parsed = extractJsonObject(text) || {};
