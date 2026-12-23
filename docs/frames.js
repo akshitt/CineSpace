@@ -2,8 +2,8 @@
 
 (() => {
   const SPOILER_STORAGE_KEY = 'sf_frame_spoiler_shield';
-  const MAX_API_DIM = 1600;
-  const MAX_THUMB_DIM = 360;
+  const MAX_API_DIM = 1024;
+  const MAX_THUMB_DIM = 420;
   const PHI = 0.381966; // 1 - 1/phi
 
   const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -474,7 +474,7 @@
       const img = await loadImageElement(rawUrl);
 
       const apiCanvas = resizeImageToCanvas(img, MAX_API_DIM);
-      const apiDataUrl = apiCanvas.toDataURL('image/jpeg', 0.86);
+      const apiDataUrl = apiCanvas.toDataURL('image/jpeg', 0.78);
       const commaIdx = apiDataUrl.indexOf(',');
 
       const thumbCanvas = resizeImageToCanvas(img, MAX_THUMB_DIM);
@@ -979,12 +979,13 @@
     const typeHint = hints.typeHint || (visualData?.detectedType && visualData.detectedType !== 'unknown' ? visualData.detectedType : '');
 
     try {
+      const narrativeImg = (titleHint && state.thumbnail) ? state.thumbnail : state.imageBase64;
       const res = await fetch(apiUrl('/api/frames/analyze/narrative'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         signal: ctrl.signal,
         body: JSON.stringify({
-          imageBase64: state.imageBase64,
+          imageBase64: narrativeImg,
           mimeType: state.mimeType,
           titleHint,
           yearHint,

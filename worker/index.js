@@ -153,7 +153,7 @@ function normalizeImage(imageBase64, mimeType) {
   return { data: raw, mimeType: mime };
 }
 
-async function callGemini(env, model, body) {
+async function callGemini(env, model, body, thinkingLevel = null) {
   const apiKey = (env.GEMINI_API_KEY || '').trim();
   if (!apiKey) {
     const err = new Error('GEMINI_API_KEY secret is not configured on the CineSpace proxy.');
@@ -164,14 +164,35 @@ async function callGemini(env, model, body) {
     ? model
     : (env.DEFAULT_MODEL || DEFAULT_MODEL);
 
+  const buildPayload = (withThinking) => {
+    if (!withThinking || !thinkingLevel) return body;
+    return {
+      ...body,
+      generationConfig: {
+        ...(body.generationConfig || {}),
+        thinkingConfig: { thinkingLevel }
+      }
+    };
+  };
+
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(safeModel)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-  const res = await fetch(url, {
+  let res = await fetch(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body)
+    body: JSON.stringify(buildPayload(Boolean(thinkingLevel)))
   });
+  let data = await res.json().catch(() => null);
 
-  const data = await res.json().catch(() => null);
+  // Gracefully retry once without thinkingConfig if a model variant rejects it
+  if (!res.ok && thinkingLevel && res.status === 400 && /thinking/i.test(data?.error?.message || '')) {
+    res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(buildPayload(false))
+    });
+    data = await res.json().catch(() => null);
+  }
+
   if (!res.ok) {
     const rawMsg = data?.error?.message || `Gemini API returned ${res.status}`;
     const err = new Error(rawMsg.split(apiKey).join('[redacted]'));
@@ -349,67 +370,83 @@ async function fetchWikipediaReception(title, year, type) {
   }
 }
 
-async function fetchCriticReviews(title, year, type) {
-  const outletDefs = [
-    { name: 'RogerEbert.com', host: 'rogerebert.com', accent: '#ef4444' },
-    { name: 'The Guardian', host: 'theguardian.com', accent: '#fbbf24' },
-    { name: 'The Hollywood Reporter', host: 'hollywoodreporter.com', accent: '#f87171' },
-    { name: 'Variety', host: 'variety.com', accent: '#60a5fa' },
-    { name: 'IndieWire', host: 'indiewire.com', accent: '#34d399' }
-  ];
-
+async function fetchRssQuery(query) {
   try {
-    const sites = outletDefs.map((o) => `site:${o.host}`).join(' OR ');
-    const query = `(${sites}) "${title}" ${year || ''} review`;
     const rssUrl = `https://news.google.com/rss/search?q=${encodeURIComponent(query)}&hl=en-US&gl=US&ceid=US:en`;
-    const res = await fetchWithTimeout(rssUrl, {}, 5500);
+    const res = await fetchWithTimeout(rssUrl, {}, 5000);
     if (!res.ok) return [];
     const xml = await res.text();
-    const byOutlet = new Map();
-    const items = xml.matchAll(/<item>([\s\S]*?)<\/item>/g);
-    const normTitle = title.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-
-    for (const m of items) {
+    const out = [];
+    for (const m of xml.matchAll(/<item>([\s\S]*?)<\/item>/g)) {
       const b = m[1];
       const rawTitle = decodeXml((b.match(/<title>([\s\S]*?)<\/title>/i) || [])[1] || '');
       const link = decodeXml((b.match(/<link>([\s\S]*?)<\/link>/i) || [])[1] || '');
       const pubDate = decodeXml((b.match(/<pubDate>([\s\S]*?)<\/pubDate>/i) || [])[1] || '');
       const source = decodeXml((b.match(/<source[^>]*>([\s\S]*?)<\/source>/i) || [])[1] || '');
       if (!rawTitle || !link) continue;
-
-      const cleanHeadline = rawTitle.replace(/\s*[-–|]\s*[^-–|]+$/, '').trim();
-      const hay = `${cleanHeadline} ${source}`.toLowerCase();
-      if (!hay.includes(normTitle.split(' ')[0])) continue;
-
-      const matchedDef = outletDefs.find((o) =>
-        source.toLowerCase().includes(o.name.toLowerCase().replace(/^the /, '')) ||
-        rawTitle.toLowerCase().includes(o.name.toLowerCase().replace(/^the /, ''))
-      );
-      if (!matchedDef) continue;
-
       const dateIso = pubDate ? (() => {
         const d = new Date(pubDate);
         return Number.isNaN(d.getTime()) ? '' : d.toISOString().slice(0, 10);
       })() : '';
-
-      const key = matchedDef.name;
-      if (!byOutlet.has(key)) {
-        byOutlet.set(key, {
-          outlet: matchedDef.name,
-          accent: matchedDef.accent,
-          searchUrl: `https://www.google.com/search?q=${encodeURIComponent(`site:${matchedDef.host} "${title}" review`)}`,
-          primary: { title: cleanHeadline, url: link, date: dateIso },
-          alternates: []
-        });
-      } else if (byOutlet.get(key).alternates.length < 1) {
-        byOutlet.get(key).alternates.push({ title: cleanHeadline, url: link, date: dateIso });
-      }
-      if (byOutlet.size >= 2 && [...byOutlet.values()].every((g) => g.alternates.length >= 1)) break;
+      out.push({ rawTitle, link, dateIso, source });
+      if (out.length >= 10) break;
     }
-    return [...byOutlet.values()].slice(0, 2);
+    return out;
   } catch {
     return [];
   }
+}
+
+async function fetchCriticReviews(title, year, type) {
+  const outletDefs = [
+    { name: 'The Guardian', host: 'theguardian.com', accent: '#fbbf24', match: /guardian/i },
+    { name: 'RogerEbert.com', host: 'rogerebert.com', accent: '#ef4444', match: /roger\s*ebert/i },
+    { name: 'The Hollywood Reporter', host: 'hollywoodreporter.com', accent: '#f87171', match: /hollywood\s*reporter/i },
+    { name: 'Variety', host: 'variety.com', accent: '#60a5fa', match: /variety/i },
+    { name: 'IndieWire', host: 'indiewire.com', accent: '#34d399', match: /indiewire/i },
+    { name: 'Collider', host: 'collider.com', accent: '#a78bfa', match: /collider/i },
+    { name: 'IGN', host: 'ign.com', accent: '#fb7185', match: /\bign\b/i },
+    { name: 'Empire', host: 'empireonline.com', accent: '#f59e0b', match: /empire/i }
+  ];
+
+  const kindWord = type === 'series' ? 'TV' : 'movie';
+  const [guardianItems, ebertItems, broadItems] = await Promise.all([
+    fetchRssQuery(`site:theguardian.com "${title}" review`),
+    fetchRssQuery(`site:rogerebert.com "${title}" review`),
+    fetchRssQuery(`intitle:"${title}" ${kindWord} review ${year || ''}`.trim())
+  ]);
+
+  const titleToken = title.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().split(' ').filter((w) => w.length > 2)[0] || title.toLowerCase();
+  const byOutlet = new Map();
+
+  const ingest = (items, forcedDef = null) => {
+    for (const item of items) {
+      const cleanHeadline = item.rawTitle.replace(/\s*[-–|]\s*[^-–|]+$/, '').trim();
+      if (!cleanHeadline.toLowerCase().includes(titleToken)) continue;
+      if (!/review|season|episode|film|movie|series|recap|verdict/i.test(cleanHeadline)) continue;
+
+      const def = forcedDef || outletDefs.find((o) => o.match.test(item.source) || o.match.test(item.rawTitle));
+      if (!def) continue;
+
+      if (!byOutlet.has(def.name)) {
+        byOutlet.set(def.name, {
+          outlet: def.name,
+          accent: def.accent,
+          searchUrl: `https://www.google.com/search?q=${encodeURIComponent(`site:${def.host} "${title}" review`)}`,
+          primary: { title: cleanHeadline, url: item.link, date: item.dateIso },
+          alternates: []
+        });
+      } else if (byOutlet.get(def.name).alternates.length < 1 && byOutlet.get(def.name).primary.title !== cleanHeadline) {
+        byOutlet.get(def.name).alternates.push({ title: cleanHeadline, url: item.link, date: item.dateIso });
+      }
+    }
+  };
+
+  ingest(guardianItems, outletDefs[0]);
+  ingest(ebertItems, outletDefs[1]);
+  ingest(broadItems, null);
+
+  return [...byOutlet.values()].slice(0, 2);
 }
 
 async function handleTitle(type, imdbId) {
@@ -502,7 +539,19 @@ export default {
 
       const titleMatch = pathname.match(/^\/api\/title\/(movie|series)\/(tt\d+)$/);
       if (request.method === 'GET' && titleMatch) {
+        const cache = caches.default;
+        const cacheKey = new Request(reqUrl.toString(), { method: 'GET' });
+        const cached = await cache.match(cacheKey);
+        if (cached) {
+          const data = await cached.json();
+          return jsonResponse(data, 200, cors);
+        }
         const details = await handleTitle(titleMatch[1], titleMatch[2]);
+        const resp = new Response(JSON.stringify(details), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=3600' }
+        });
+        await cache.put(cacheKey, resp.clone());
         return jsonResponse(details, 200, cors);
       }
 
@@ -542,8 +591,8 @@ export default {
 
         const { candidate, model } = await callGemini(env, body.modelOverride, {
           contents: [{ role: 'user', parts: [{ inline_data: { mime_type: img.mimeType, data: img.data } }, { text: prompt }] }],
-          generationConfig: { temperature: 0.25, responseMimeType: 'application/json', responseSchema: VISUAL_SCHEMA }
-        });
+          generationConfig: { temperature: 0.2, maxOutputTokens: 900, responseMimeType: 'application/json', responseSchema: VISUAL_SCHEMA }
+        }, 'minimal');
 
         const parsed = extractJsonObject(extractText(candidate));
         if (!parsed) return jsonResponse({ error: 'Could not parse visual analysis JSON.' }, 502, cors);
@@ -620,8 +669,8 @@ export default {
         const { candidate, model } = await callGemini(env, body.modelOverride, {
           contents: [{ role: 'user', parts: [{ inline_data: { mime_type: img.mimeType, data: img.data } }, { text: prompt }] }],
           tools: [{ google_search: {} }],
-          generationConfig: { temperature: 0.35 }
-        });
+          generationConfig: { temperature: 0.3, maxOutputTokens: 1200 }
+        }, 'low');
 
         const text = extractText(candidate);
         const parsed = extractJsonObject(text) || {};
