@@ -554,6 +554,26 @@ export default {
         return jsonResponse({ ok: true, hasKey: Boolean(env.GEMINI_API_KEY) }, 200, cors);
       }
 
+      if (request.method === 'GET' && pathname === '/api/image') {
+        const target = reqUrl.searchParams.get('url') || '';
+        let parsed;
+        try { parsed = new URL(target); } catch { return jsonResponse({ error: 'Invalid URL' }, 400, cors); }
+        const allowedHosts = new Set(['images.metahub.space', 'episodes.metahub.space', 'm.media-amazon.com', 'image.tmdb.org', 'static.tvmaze.com', 'a.ltrbxd.com']);
+        if (parsed.protocol !== 'https:' || !allowedHosts.has(parsed.hostname)) {
+          return jsonResponse({ error: 'Host not allowlisted' }, 403, cors);
+        }
+        const imgRes = await fetch(parsed.toString(), { headers: { Accept: 'image/*,*/*' } });
+        if (!imgRes.ok) return new Response(null, { status: imgRes.status, headers: cors });
+        return new Response(imgRes.body, {
+          status: 200,
+          headers: {
+            'Content-Type': imgRes.headers.get('content-type') || 'image/jpeg',
+            'Cache-Control': 'public, max-age=86400',
+            ...cors
+          }
+        });
+      }
+
       if (request.method === 'GET' && pathname === '/api/search') {
         const q = reqUrl.searchParams.get('q') || '';
         const results = await handleSearch(q);

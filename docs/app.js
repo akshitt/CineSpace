@@ -36,6 +36,88 @@
   }
   window.showToast = showToast;
 
+  const GENRE_FALLBACK_THEMES = {
+    scifi: { pH: 192, sH: 235 },
+    horror: { pH: 354, sH: 22 },
+    action: { pH: 34, sH: 356 },
+    crime: { pH: 32, sH: 348 },
+    thriller: { pH: 202, sH: 346 },
+    drama: { pH: 33, sH: 214 },
+    comedy: { pH: 332, sH: 42 },
+    fantasy: { pH: 271, sH: 174 },
+    mystery: { pH: 175, sH: 258 },
+    default: { pH: 258, sH: 330 }
+  };
+
+  function classifyMood(genres = []) {
+    const joined = genres.join(' ').toLowerCase();
+    if (/sci-fi|science|cyber/.test(joined)) return 'scifi';
+    if (/horror/.test(joined)) return 'horror';
+    if (/mystery|noir/.test(joined)) return 'mystery';
+    if (/crime|thriller/.test(joined)) return 'crime';
+    if (/action|adventure|war/.test(joined)) return 'action';
+    if (/fantasy/.test(joined)) return 'fantasy';
+    if (/comedy|animation|family/.test(joined)) return 'comedy';
+    if (/drama|romance|history|biography/.test(joined)) return 'drama';
+    return 'default';
+  }
+
+  function rgbToHsl(r, g, b) {
+    r /= 255; g /= 255; b /= 255;
+    const max = Math.max(r, g, b), min = Math.min(r, g, b);
+    let h = 0, s = 0;
+    const l = (max + min) / 2;
+    if (max !== min) {
+      const d = max - min;
+      s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+      if (max === r) h = (g - b) / d + (g < b ? 6 : 0);
+      else if (max === g) h = (b - r) / d + 2;
+      else h = (r - g) / d + 4;
+      h /= 6;
+    }
+    return [h * 360, s * 100, l * 100];
+  }
+
+  function extractThemeFromImage(imageUrl) {
+    return new Promise((resolve) => {
+      if (!imageUrl) return resolve(null);
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      const timer = setTimeout(() => resolve(null), 4000);
+      img.onload = () => {
+        clearTimeout(timer);
+        try {
+          const canvas = document.createElement('canvas');
+          canvas.width = 48;
+          canvas.height = 48;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, 48, 48);
+          const { data } = ctx.getImageData(0, 0, 48, 48);
+          const bins = Array.from({ length: 12 }, () => ({ weight: 0, hSum: 0, sSum: 0, count: 0 }));
+          for (let i = 0; i < data.length; i += 4) {
+            if (data[i + 3] < 200) continue;
+            const [h, s, l] = rgbToHsl(data[i], data[i + 1], data[i + 2]);
+            if (l < 8 || l > 92 || s < 14) continue;
+            const b = bins[Math.floor(h / 30) % 12];
+            const w = (s / 100) * (1 - Math.abs(l - 50) / 50);
+            b.weight += w; b.hSum += h * w; b.sSum += s * w; b.count += 1;
+          }
+          const ranked = bins.filter((b) => b.count > 0).sort((a, b) => b.weight - a.weight);
+          if (!ranked.length) return resolve(null);
+          const pH = ranked[0].hSum / ranked[0].weight;
+          const sec = ranked.slice(1).find((b) => {
+            const dh = Math.abs((b.hSum / b.weight) - pH);
+            return Math.min(dh, 360 - dh) >= 35;
+          });
+          const sH = sec ? (sec.hSum / sec.weight) : (pH + 48) % 360;
+          resolve({ pH: Math.round(pH), sH: Math.round(sH) });
+        } catch { resolve(null); }
+      };
+      img.onerror = () => { clearTimeout(timer); resolve(null); };
+      img.src = apiUrl(`/api/image?url=${encodeURIComponent(imageUrl)}`);
+    });
+  }
+
   function applyThemeVars({ pH, sH }) {
     const root = document.documentElement;
     const hue = Math.round(((Number(pH) ?? 258) % 360 + 360) % 360);
@@ -98,10 +180,25 @@
     '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M12 4l2.4 3.6 4.1-1.3-1.5 4.2 3.5 2.5-3.9 1.9.7 4.2-4.1-1.6-3.2 3.1-1.3-4.1-4.2-.6 2.7-3.4-2.1-3.8 4.2.9z" fill="#84cc16"/></svg>';
 
   function renderTitle(t) {
+    const mood = classifyMood(t.genres || []);
+    document.body.dataset.mood = mood;
+    document.body.dataset.mediaType = t.type || 'movie';
+    const fallbackTheme = GENRE_FALLBACK_THEMES[mood] || GENRE_FALLBACK_THEMES.default;
+    applyThemeVars(fallbackTheme);
+
     const poster = $('title-poster');
     if (poster) poster.src = t.artwork?.poster || '';
     const bg = $('ambient-backdrop');
     if (bg) bg.style.backgroundImage = t.artwork?.background ? `url("${t.artwork.background}")` : 'none';
+
+    const themeTarget = t.artwork?.poster || t.artwork?.background;
+    if (themeTarget) {
+      extractThemeFromImage(themeTarget).then((extracted) => {
+        if (extracted && state.currentTitle?.imdbId === t.imdbId) {
+          applyThemeVars(extracted);
+        }
+      });
+    }
 
     const logo = $('title-logo');
     const heading = $('title-heading');
