@@ -100,6 +100,7 @@
         <div class="hero-info">
           <div id="meta-line" class="meta-line"></div>
           <div class="title-lockup">
+            <img id="title-logo" class="title-logo hidden" alt="" />
             <h1 id="title-heading" class="title-heading"></h1>
           </div>
           <div id="genre-pills" class="genre-pills"></div>
@@ -111,13 +112,82 @@
               </svg>
               <span>Analyse Frame</span>
             </button>
-            <a id="title-imdb-link" class="title-action-chip" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">
-              <span>IMDb &#8599;</span>
-            </a>
           </div>
-          <p id="title-description" class="synopsis-text" style="margin-top:16px;"></p>
-          <dl id="credits-list" class="credits-list" style="margin-top:12px;"></dl>
         </div>
+      </div>
+
+      <!-- Ratings Strip -->
+      <section class="ratings-strip" aria-label="Ratings">
+        <a id="card-social" class="rating-card social-card" target="_blank" rel="noopener noreferrer">
+          <div class="rc-top">
+            <span id="social-brand" class="rc-brand"></span>
+            <span class="rc-ext" aria-hidden="true">&#8599;</span>
+          </div>
+          <div class="rc-score-row">
+            <span id="social-score" class="rc-score">—</span>
+            <span id="social-denom" class="rc-denom">/ 5</span>
+          </div>
+          <div id="social-sub" class="rc-sub"></div>
+        </a>
+
+        <a id="card-imdb" class="rating-card imdb-card" target="_blank" rel="noopener noreferrer">
+          <div class="rc-top">
+            <span class="imdb-pill">IMDb</span>
+            <span class="rc-ext" aria-hidden="true">&#8599;</span>
+          </div>
+          <div class="rc-score-row">
+            <span id="imdb-score" class="rc-score">—</span>
+            <span class="rc-denom">/ 10</span>
+          </div>
+          <div class="rc-sub">IMDb rating</div>
+        </a>
+
+        <a id="card-rt" class="rating-card rt-card" target="_blank" rel="noopener noreferrer">
+          <div class="rc-top">
+            <span class="rt-brand">
+              <span id="rt-icon" class="rt-svg" aria-hidden="true"></span>
+              <span>Rotten Tomatoes</span>
+            </span>
+            <span class="rc-ext" aria-hidden="true">&#8599;</span>
+          </div>
+          <div class="rc-score-row">
+            <span id="rt-score" class="rc-score">—</span>
+            <span id="rt-audience-badge" class="rt-aud hidden"></span>
+          </div>
+          <div id="rt-sub" class="rc-sub">Tomatometer</div>
+        </a>
+
+        <a id="card-meta" class="rating-card meta-card" target="_blank" rel="noopener noreferrer">
+          <div class="rc-top">
+            <span id="meta-brand" class="rc-brand">Metacritic</span>
+            <span id="meta-badge" class="mc-box hidden">—</span>
+          </div>
+          <div class="rc-score-row">
+            <span id="mc-score" class="rc-score">—</span>
+            <span id="meta-denom" class="rc-denom">/ 100</span>
+          </div>
+          <div id="meta-sub" class="rc-sub">Metascore</div>
+        </a>
+      </section>
+
+      <!-- Overview & Critic Reviews -->
+      <div class="content-grid">
+        <article class="panel synopsis-panel">
+          <div class="panel-head">
+            <h2>Overview</h2>
+            <span id="awards-pill" class="awards-pill hidden"></span>
+          </div>
+          <p id="title-description" class="synopsis-text"></p>
+          <dl class="credits-list" id="credits-list"></dl>
+        </article>
+
+        <article class="panel reviews-panel">
+          <div class="panel-head">
+            <h2>Reviews</h2>
+            <span id="reviews-sub-pill" class="opt-tag">Critics</span>
+          </div>
+          <div id="critic-cards" class="critic-cards"></div>
+        </article>
       </div>
     </section>
 

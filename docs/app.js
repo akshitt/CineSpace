@@ -92,21 +92,40 @@
     }
   }
 
+  const SVG_TOMATO_FRESH =
+    '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><circle cx="12" cy="13.5" r="8" fill="#ef4444"/><path d="M12 5.5c-1.5-2-3.8-2.2-5-1.4 1.8.8 2.8 1.6 3.5 2.4-2.1-.3-3.7.4-4.5 1.5 2-.1 3.7.3 5 1 1.3-.7 3-1.1 5-1-.8-1.1-2.4-1.8-4.5-1.5.7-.8 1.7-1.6 3.5-2.4-1.2-.8-3.5-.6-5 1.4z" fill="#22c55e"/></svg>';
+  const SVG_TOMATO_ROTTEN =
+    '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M12 4l2.4 3.6 4.1-1.3-1.5 4.2 3.5 2.5-3.9 1.9.7 4.2-4.1-1.6-3.2 3.1-1.3-4.1-4.2-.6 2.7-3.4-2.1-3.8 4.2.9z" fill="#84cc16"/></svg>';
+
   function renderTitle(t) {
     const poster = $('title-poster');
     if (poster) poster.src = t.artwork?.poster || '';
     const bg = $('ambient-backdrop');
     if (bg) bg.style.backgroundImage = t.artwork?.background ? `url("${t.artwork.background}")` : 'none';
 
+    const logo = $('title-logo');
+    const heading = $('title-heading');
+    if (logo && t.artwork?.logo) {
+      logo.onload = () => {
+        logo.classList.remove('hidden');
+        heading?.classList.add('sr-only');
+      };
+      logo.onerror = () => {
+        logo.classList.add('hidden');
+        heading?.classList.remove('sr-only');
+      };
+      logo.src = t.artwork.logo;
+    } else {
+      logo?.classList.add('hidden');
+      heading?.classList.remove('sr-only');
+    }
+
     const meta = $('meta-line');
     if (meta) {
-      meta.textContent = [t.type === 'series' ? 'Series' : 'Film', t.year, t.runtime, t.imdbRating ? `IMDb ${t.imdbRating}` : '']
-        .filter(Boolean).join(' • ');
+      meta.textContent = [t.type === 'series' ? 'SERIES' : 'FILM', t.releaseInfo || t.year, t.runtime, t.status]
+        .filter(Boolean).join(' · ');
     }
-    if ($('title-heading')) $('title-heading').textContent = t.title || '';
-    if ($('title-description')) $('title-description').textContent = t.description || '';
-    const imdbLink = $('title-imdb-link');
-    if (imdbLink) imdbLink.href = `https://www.imdb.com/title/${encodeURIComponent(t.imdbId)}/`;
+    if (heading) heading.textContent = t.title || '';
 
     const genres = $('genre-pills');
     if (genres) {
@@ -119,18 +138,137 @@
       });
     }
 
+    // Ratings Strip (exact ShowSelector layout)
+    const r = t.ratings || {};
+    const social = r.social || {
+      platform: t.type === 'series' ? 'Serializd' : 'Letterboxd',
+      url: t.type === 'series'
+        ? `https://www.serializd.com/search?q=${encodeURIComponent(t.title)}`
+        : `https://letterboxd.com/imdb/${t.imdbId}/`
+    };
+    const cardSocial = $('card-social');
+    if (cardSocial) cardSocial.href = social.url || '#';
+    if ($('social-brand')) $('social-brand').textContent = social.platform || (t.type === 'series' ? 'Serializd' : 'Letterboxd');
+    if (social.communityScore != null) {
+      if ($('social-score')) $('social-score').textContent = Number(social.communityScore).toFixed(2);
+      $('social-denom')?.classList.remove('hidden');
+      if ($('social-sub')) $('social-sub').textContent = 'Community rating';
+    } else {
+      if ($('social-score')) $('social-score').textContent = 'Open ↗';
+      $('social-denom')?.classList.add('hidden');
+      if ($('social-sub')) $('social-sub').textContent = `View on ${social.platform}`;
+    }
+
+    const imdbScore = r.imdb?.score || t.imdbRating || null;
+    if ($('card-imdb')) $('card-imdb').href = r.imdb?.url || `https://www.imdb.com/title/${encodeURIComponent(t.imdbId)}/`;
+    if ($('imdb-score')) $('imdb-score').textContent = imdbScore || '—';
+
+    const rtScore = r.rottenTomatoes?.tomatometer ?? null;
+    if ($('card-rt')) $('card-rt').href = r.rottenTomatoes?.url || `https://www.rottentomatoes.com/search?search=${encodeURIComponent(t.title)}`;
+    if ($('rt-score')) $('rt-score').textContent = rtScore != null ? `${rtScore}%` : '—';
+    if ($('rt-icon')) $('rt-icon').innerHTML = rtScore != null && rtScore < 60 ? SVG_TOMATO_ROTTEN : SVG_TOMATO_FRESH;
+    if ($('rt-sub')) $('rt-sub').textContent = rtScore != null ? 'Tomatometer' : 'Search Rotten Tomatoes';
+    $('rt-audience-badge')?.classList.add('hidden');
+
+    const mcScore = r.metacritic?.score ?? null;
+    if ($('card-meta')) $('card-meta').href = r.metacritic?.url || `https://www.metacritic.com/search/${encodeURIComponent(t.title)}/`;
+    if ($('mc-score')) $('mc-score').textContent = mcScore != null ? String(mcScore) : '—';
+    const mcBadge = $('meta-badge');
+    if (mcBadge) {
+      if (mcScore != null) {
+        mcBadge.textContent = String(mcScore);
+        mcBadge.className = `mc-box ${mcScore >= 61 ? 'mc-good' : (mcScore >= 40 ? 'mc-mixed' : 'mc-bad')}`;
+      } else {
+        mcBadge.className = 'mc-box hidden';
+      }
+    }
+    if ($('meta-sub')) $('meta-sub').textContent = mcScore != null ? 'Metascore' : 'Search Metacritic';
+
+    // Overview Panel
+    const awardsPill = $('awards-pill');
+    if (awardsPill) {
+      awardsPill.textContent = t.awards || '';
+      awardsPill.classList.toggle('hidden', !t.awards);
+    }
+    if ($('title-description')) $('title-description').textContent = t.description || 'No synopsis available.';
+
     const credits = $('credits-list');
     if (credits) {
       credits.innerHTML = '';
-      if (t.director?.length) {
-        const dt = document.createElement('dt'); dt.textContent = 'Director';
-        const dd = document.createElement('dd'); dd.textContent = t.director.join(', ');
+      const rows = [
+        ['Director', t.director?.join(', ')],
+        ['Writers', t.writer?.join(', ')],
+        ['Cast', t.cast?.slice(0, 6).join(', ')],
+        ['Country', t.country]
+      ];
+      for (const [label, val] of rows) {
+        if (!val) continue;
+        const dt = document.createElement('dt'); dt.textContent = label;
+        const dd = document.createElement('dd'); dd.textContent = val;
         credits.append(dt, dd);
       }
-      if (t.cast?.length) {
-        const dt = document.createElement('dt'); dt.textContent = 'Cast';
-        const dd = document.createElement('dd'); dd.textContent = t.cast.slice(0, 6).join(', ');
-        credits.append(dt, dd);
+    }
+
+    // Critic Reviews Panel (exact ShowSelector cards)
+    const cards = $('critic-cards');
+    if (cards) {
+      cards.innerHTML = '';
+      const items = Array.isArray(t.reviews?.items) ? t.reviews.items : [];
+      if (!items.length) {
+        const empty = document.createElement('div');
+        empty.className = 'dd-empty';
+        empty.textContent = 'No critic reviews matched yet — click above to explore IMDb / Rotten Tomatoes.';
+        cards.appendChild(empty);
+        return;
+      }
+      for (const item of items) {
+        const card = document.createElement('div');
+        card.className = 'critic-card';
+        if (item.accent) card.style.setProperty('--critic-accent', item.accent);
+
+        const head = document.createElement('div');
+        head.className = 'critic-head';
+        const outlet = document.createElement('span');
+        outlet.className = 'critic-outlet';
+        outlet.textContent = item.outlet;
+        const date = document.createElement('span');
+        date.className = 'critic-date';
+        date.textContent = item.primary?.date || '';
+        head.append(outlet, date);
+        card.appendChild(head);
+
+        if (item.primary?.url) {
+          const a = document.createElement('a');
+          a.className = 'critic-headline';
+          a.href = item.primary.url;
+          a.target = '_blank';
+          a.rel = 'noopener noreferrer';
+          a.textContent = `${item.primary.title} ↗`;
+          card.appendChild(a);
+        }
+
+        for (const alt of (item.alternates || []).slice(0, 1)) {
+          if (!alt?.url) continue;
+          const altLink = document.createElement('a');
+          altLink.className = 'critic-alt';
+          altLink.href = alt.url;
+          altLink.target = '_blank';
+          altLink.rel = 'noopener noreferrer';
+          altLink.textContent = `• ${alt.title}${alt.date ? ` (${alt.date})` : ''}`;
+          card.appendChild(altLink);
+        }
+
+        if (item.searchUrl) {
+          const more = document.createElement('a');
+          more.className = 'critic-more';
+          more.href = item.searchUrl;
+          more.target = '_blank';
+          more.rel = 'noopener noreferrer';
+          more.textContent = `More on ${item.outlet} ↗`;
+          card.appendChild(more);
+        }
+
+        cards.appendChild(card);
       }
     }
   }

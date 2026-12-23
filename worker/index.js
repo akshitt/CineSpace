@@ -284,29 +284,197 @@ async function handleSearch(q) {
     }));
 }
 
+function decodeXml(str = '') {
+  return String(str)
+    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
+    .replace(/&amp;/g, '&')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;|&rsquo;|&lsquo;/g, "'")
+    .replace(/&ndash;/g, '–')
+    .replace(/&mdash;/g, '—')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function stripDiacritics(s = '') {
+  return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+}
+
+function buildSerializdUrl(title, tmdbId) {
+  if (!tmdbId) return `https://www.serializd.com/search?q=${encodeURIComponent(title)}`;
+  const slug = stripDiacritics(title).replace(/&/g, 'and').replace(/[’']/g, '').replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-|-$/g, '');
+  return slug ? `https://www.serializd.com/show/${slug}-${tmdbId}` : `https://www.serializd.com/show/${tmdbId}`;
+}
+
+async function fetchWithTimeout(url, headers = {}, timeoutMs = 6000) {
+  return fetch(url, {
+    headers: {
+      'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
+      ...headers
+    },
+    redirect: 'follow',
+    signal: AbortSignal.timeout(timeoutMs)
+  });
+}
+
+async function fetchWikipediaReception(title, year, type) {
+  try {
+    const q = `${title} ${year} ${type === 'series' ? 'TV series' : 'film'}`;
+    const searchUrl = `https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(q)}&srlimit=3&format=json`;
+    const sRes = await fetchWithTimeout(searchUrl, { Accept: 'application/json' }, 5000);
+    if (!sRes.ok) return null;
+    const sData = await sRes.json();
+    const hits = sData?.query?.search || [];
+    if (!hits.length) return null;
+    const pageTitle = hits[0].title;
+    const pUrl = `https://en.wikipedia.org/w/api.php?action=query&prop=revisions&rvprop=content&rvslots=main&titles=${encodeURIComponent(pageTitle)}&format=json`;
+    const pRes = await fetchWithTimeout(pUrl, { Accept: 'application/json' }, 5000);
+    if (!pRes.ok) return null;
+    const pData = await pRes.json();
+    const pages = Object.values(pData?.query?.pages || {});
+    const wikitext = pages[0]?.revisions?.[0]?.slots?.main?.['*'] || '';
+    if (!wikitext) return null;
+
+    const rtMatch = wikitext.match(/Rotten Tomatoes[^.\n]{0,180}?(\d{1,3})\s*%/i);
+    const mcMatch = wikitext.match(/Metacritic[^.\n]{0,180}?(\d{1,3})\s*(?:out of|\/)\s*100/i);
+    return {
+      rtPercent: rtMatch ? Number(rtMatch[1]) : null,
+      metacritic: mcMatch ? Number(mcMatch[1]) : null
+    };
+  } catch {
+    return null;
+  }
+}
+
+async function fetchCriticReviews(title, year, type) {
+  const outletDefs = [
+    { name: 'RogerEbert.com', host: 'rogerebert.com', accent: '#ef4444' },
+    { name: 'The Guardian', host: 'theguardian.com', accent: '#fbbf24' },
+    { name: 'The Hollywood Reporter', host: 'hollywoodreporter.com', accent: '#f87171' },
+    { name: 'Variety', host: 'variety.com', accent: '#60a5fa' },
+    { name: 'IndieWire', host: 'indiewire.com', accent: '#34d399' }
+  ];
+
+  try {
+    const sites = outletDefs.map((o) => `site:${o.host}`).join(' OR ');
+    const query = `(${sites}) "${title}" ${year || ''} review`;
+    const rssUrl = `https://news.google.com/rss/search?q=${encodeURIComponent(query)}&hl=en-US&gl=US&ceid=US:en`;
+    const res = await fetchWithTimeout(rssUrl, {}, 5500);
+    if (!res.ok) return [];
+    const xml = await res.text();
+    const byOutlet = new Map();
+    const items = xml.matchAll(/<item>([\s\S]*?)<\/item>/g);
+    const normTitle = title.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+
+    for (const m of items) {
+      const b = m[1];
+      const rawTitle = decodeXml((b.match(/<title>([\s\S]*?)<\/title>/i) || [])[1] || '');
+      const link = decodeXml((b.match(/<link>([\s\S]*?)<\/link>/i) || [])[1] || '');
+      const pubDate = decodeXml((b.match(/<pubDate>([\s\S]*?)<\/pubDate>/i) || [])[1] || '');
+      const source = decodeXml((b.match(/<source[^>]*>([\s\S]*?)<\/source>/i) || [])[1] || '');
+      if (!rawTitle || !link) continue;
+
+      const cleanHeadline = rawTitle.replace(/\s*[-–|]\s*[^-–|]+$/, '').trim();
+      const hay = `${cleanHeadline} ${source}`.toLowerCase();
+      if (!hay.includes(normTitle.split(' ')[0])) continue;
+
+      const matchedDef = outletDefs.find((o) =>
+        source.toLowerCase().includes(o.name.toLowerCase().replace(/^the /, '')) ||
+        rawTitle.toLowerCase().includes(o.name.toLowerCase().replace(/^the /, ''))
+      );
+      if (!matchedDef) continue;
+
+      const dateIso = pubDate ? (() => {
+        const d = new Date(pubDate);
+        return Number.isNaN(d.getTime()) ? '' : d.toISOString().slice(0, 10);
+      })() : '';
+
+      const key = matchedDef.name;
+      if (!byOutlet.has(key)) {
+        byOutlet.set(key, {
+          outlet: matchedDef.name,
+          accent: matchedDef.accent,
+          searchUrl: `https://www.google.com/search?q=${encodeURIComponent(`site:${matchedDef.host} "${title}" review`)}`,
+          primary: { title: cleanHeadline, url: link, date: dateIso },
+          alternates: []
+        });
+      } else if (byOutlet.get(key).alternates.length < 1) {
+        byOutlet.get(key).alternates.push({ title: cleanHeadline, url: link, date: dateIso });
+      }
+      if (byOutlet.size >= 2 && [...byOutlet.values()].every((g) => g.alternates.length >= 1)) break;
+    }
+    return [...byOutlet.values()].slice(0, 2);
+  } catch {
+    return [];
+  }
+}
+
 async function handleTitle(type, imdbId) {
   const normType = type === 'series' ? 'series' : 'movie';
   const url = `https://v3-cinemeta.strem.io/meta/${normType}/${encodeURIComponent(imdbId)}.json`;
-  const res = await fetch(url, { headers: { Accept: 'application/json' } });
+  const res = await fetchWithTimeout(url, { Accept: 'application/json' }, 7000);
   if (!res.ok) throw new Error('Title metadata not found');
   const data = await res.json();
   const meta = data?.meta;
   if (!meta) throw new Error('Title metadata not found');
+
+  const title = meta.name || imdbId;
+  const year = String(meta.year || meta.releaseInfo || '').slice(0, 4);
+  const tmdbId = meta.moviedb_id || null;
+
+  const [wikiRes, reviewsRes] = await Promise.allSettled([
+    fetchWikipediaReception(title, year, normType),
+    fetchCriticReviews(title, year, normType)
+  ]);
+  const wiki = wikiRes.status === 'fulfilled' ? wikiRes.value : null;
+  const reviewItems = reviewsRes.status === 'fulfilled' ? reviewsRes.value : [];
+
   return {
     imdbId,
+    tmdbId,
     type: normType,
-    title: meta.name || imdbId,
-    year: String(meta.year || meta.releaseInfo || '').slice(0, 4),
+    title,
+    year,
+    releaseInfo: meta.releaseInfo || year,
     runtime: meta.runtime || '',
+    status: meta.status || '',
+    country: meta.country || '',
+    awards: meta.awards || '',
     description: (meta.description || '').trim() || 'No synopsis available.',
     genres: Array.isArray(meta.genres) ? meta.genres : [],
     director: Array.isArray(meta.director) ? meta.director : [],
+    writer: Array.isArray(meta.writer) ? meta.writer : [],
     cast: Array.isArray(meta.cast) ? meta.cast : [],
-    imdbRating: meta.imdbRating ? String(meta.imdbRating) : null,
     artwork: {
       poster: meta.poster || `https://images.metahub.space/poster/medium/${imdbId}/img`,
       background: meta.background || `https://images.metahub.space/background/medium/${imdbId}/img`,
       logo: meta.logo || `https://images.metahub.space/logo/medium/${imdbId}/img`
+    },
+    ratings: {
+      social: {
+        platform: normType === 'series' ? 'Serializd' : 'Letterboxd',
+        communityScore: null,
+        url: normType === 'series' ? buildSerializdUrl(title, tmdbId) : `https://letterboxd.com/imdb/${imdbId}/`
+      },
+      imdb: {
+        score: meta.imdbRating ? String(meta.imdbRating) : null,
+        url: `https://www.imdb.com/title/${imdbId}/`
+      },
+      rottenTomatoes: {
+        tomatometer: wiki?.rtPercent || null,
+        audienceScore: null,
+        url: `https://www.rottentomatoes.com/search?search=${encodeURIComponent(title)}`
+      },
+      metacritic: {
+        score: wiki?.metacritic || null,
+        url: `https://www.metacritic.com/search/${encodeURIComponent(title)}/`
+      }
+    },
+    reviews: {
+      items: reviewItems
     }
   };
 }
