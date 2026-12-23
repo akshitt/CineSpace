@@ -143,12 +143,26 @@
   function setActiveDropdownItem(idx) {
     const dd = $('search-dropdown');
     if (!dd) return;
-    const items = dd.querySelectorAll('.search-item');
+    const items = dd.querySelectorAll('.dd-item');
     if (!items.length) return;
     const next = ((idx % items.length) + items.length) % items.length;
     state.activeDropdownIdx = next;
     items.forEach((el, i) => el.classList.toggle('active', i === next));
     items[next].scrollIntoView({ block: 'nearest' });
+  }
+
+  function escapeHtml(str) {
+    return String(str || '').replace(/[&<>"']/g, (c) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[c]));
+  }
+
+  function highlightMatch(title, query) {
+    const safeTitle = escapeHtml(title);
+    const q = String(query || '').trim();
+    if (!q) return safeTitle;
+    const escaped = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return safeTitle.replace(new RegExp(`(${escaped})`, 'ig'), '<mark>$1</mark>');
   }
 
   function handleSearchInput(val) {
@@ -167,14 +181,14 @@
         dd.innerHTML = '';
         const msg = document.createElement('button');
         msg.type = 'button';
-        msg.className = 'search-item';
+        msg.className = 'dd-item';
         const info = document.createElement('div');
-        info.className = 'search-info';
+        info.className = 'dd-meta';
         const title = document.createElement('div');
-        title.className = 'search-title';
+        title.className = 'dd-title';
         title.textContent = 'Connect Proxy URL to search';
         const sub = document.createElement('div');
-        sub.className = 'search-sub';
+        sub.className = 'dd-sub';
         sub.textContent = 'Click here to open CineSpace Proxy settings';
         info.append(title, sub);
         msg.appendChild(info);
@@ -198,27 +212,42 @@
         state.searchResults = list;
         state.activeDropdownIdx = -1;
         if (!list.length) {
-          closeDropdown();
+          const empty = document.createElement('div');
+          empty.className = 'dd-empty';
+          empty.textContent = `No matching films or series for "${q}"`;
+          dd.appendChild(empty);
+          dd.classList.remove('hidden');
           return;
         }
         list.forEach((item, idx) => {
           const btn = document.createElement('button');
           btn.type = 'button';
-          btn.className = 'search-item';
+          btn.className = 'dd-item';
+          btn.setAttribute('role', 'option');
+
           const img = document.createElement('img');
-          img.src = item.poster || '';
+          img.className = 'dd-poster';
           img.alt = '';
-          img.className = 'search-thumb';
-          const info = document.createElement('div');
-          info.className = 'search-info';
-          const title = document.createElement('div');
-          title.className = 'search-title';
-          title.textContent = item.title;
-          const sub = document.createElement('div');
-          sub.className = 'search-sub';
-          sub.textContent = [item.year, item.type === 'series' ? 'Series' : 'Film'].filter(Boolean).join(' • ');
-          info.append(title, sub);
-          btn.append(img, info);
+          if (item.poster) img.src = item.poster;
+
+          const meta = document.createElement('div');
+          meta.className = 'dd-meta';
+
+          const titleEl = document.createElement('div');
+          titleEl.className = 'dd-title';
+          titleEl.innerHTML = highlightMatch(item.title, q);
+
+          const subEl = document.createElement('div');
+          subEl.className = 'dd-sub';
+          subEl.textContent = [item.yearRange || item.year, item.cast].filter(Boolean).join(' · ');
+
+          meta.append(titleEl, subEl);
+
+          const badge = document.createElement('span');
+          badge.className = `dd-type ${item.type}`;
+          badge.textContent = item.type === 'series' ? 'SERIES' : 'FILM';
+
+          btn.append(img, meta, badge);
           btn.addEventListener('mouseenter', () => setActiveDropdownItem(idx));
           btn.addEventListener('click', () => {
             closeDropdown();
