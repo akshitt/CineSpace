@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CineSpace — Frame Analyzer &amp; Search</title>
+  <link rel="icon" href="./favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png" />
+  <link rel="icon" type="image/png" sizes="16x16" href="./favicon-16.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+  <link rel="stylesheet" href="./frames.css" />
+</head>
+<body data-mood="default" data-media-type="none">
+  <div class="ambient-layer" aria-hidden="true">
+    <div id="ambient-backdrop" class="ambient-backdrop"></div>
+    <div id="ambient-glow" class="ambient-glow"></div>
+    <div id="ambient-fx" class="ambient-fx"></div>
+    <div class="ambient-grain"></div>
+    <div class="ambient-vignette"></div>
+  </div>
+
+  <!-- Minimal Top Bar: Brand + Search + Analyzer + Proxy Settings -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <button id="brand-home-btn" class="brand" type="button" title="CineSpace Frame Analyzer">
+        <svg class="brand-aperture" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+          <rect x="3" y="4" width="18" height="16" rx="3" />
+          <circle cx="12" cy="12" r="3.5" />
+          <path d="M7.5 4v16M16.5 4v16" opacity="0.45" />
+        </svg>
+        <span class="brand-name">CineSpace</span>
+      </button>
+
+      <div class="search-wrap" id="search-wrap">
+        <div class="search-box">
+          <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" />
+            <path d="M20 20l-3.5-3.5" />
+          </svg>
+          <input
+            id="search-input"
+            type="search"
+            placeholder="Search films and series…"
+            autocomplete="off"
+            aria-label="Search films and series"
+          />
+          <span id="search-spinner" class="search-spinner hidden" aria-hidden="true"></span>
+          <button id="search-clear" class="icon-btn hidden" type="button" aria-label="Clear search">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+        <div id="search-dropdown" class="search-dropdown hidden" role="listbox" aria-label="Search results"></div>
+      </div>
+
+      <div class="nav-actions">
+        <button id="open-frames-btn" class="nav-btn active" type="button" title="Analyze a movie or show frame">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <rect x="2.5" y="4.5" width="19" height="15" rx="2.5" />
+            <circle cx="8.5" cy="9.5" r="1.5" />
+            <path d="M21.5 15.5l-5-4.5-6.5 6.5-3-2.5-4.5 4" />
+          </svg>
+          <span>Analyze</span>
+        </button>
+        <button id="open-sync-btn" class="nav-btn nav-btn-icon" type="button" aria-label="Proxy settings" title="Proxy Settings">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" />
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="app-main">
+    <!-- Loading Skeleton -->
+    <section id="loading-stage" class="loading-stage hidden" aria-live="polite">
+      <div class="skeleton-hero">
+        <div class="skel skel-poster"></div>
+        <div class="skel-col">
+          <div class="skel skel-pill"></div>
+          <div class="skel skel-title"></div>
+          <div class="skel skel-line"></div>
+          <div class="skel skel-line short"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Title View (Search Result) -->
+    <section id="title-stage" class="title-stage hidden">
+      <div class="hero-stage">
+        <div class="poster-col">
+          <div class="poster-frame">
+            <img id="title-poster" alt="Poster" />
+          </div>
+        </div>
+        <div class="hero-info">
+          <div id="meta-line" class="meta-line"></div>
+          <div class="title-lockup">
+            <h1 id="title-heading" class="title-heading"></h1>
+          </div>
+          <div id="genre-pills" class="genre-pills"></div>
+          <div class="action-bar">
+            <button id="open-frame-analyze-btn" class="title-action-chip" type="button">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <rect x="2.5" y="4.5" width="19" height="15" rx="2.5" />
+                <circle cx="12" cy="12" r="3" />
+              </svg>
+              <span>Analyse Frame</span>
+            </button>
+            <a id="title-imdb-link" class="title-action-chip" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">
+              <span>IMDb &#8599;</span>
+            </a>
+          </div>
+          <p id="title-description" class="synopsis-text" style="margin-top:16px;"></p>
+          <dl id="credits-list" class="credits-list" style="margin-top:12px;"></dl>
+        </div>
+      </div>
+    </section>
+
+    <!-- Primary Frame Analyzer Stage -->
+    <section id="frames-stage" class="frames-stage" aria-label="Frame Analyzer">
+      <div class="frames-head">
+        <div>
+          <h1 class="frames-title">Frame Analyzer</h1>
+          <p class="frames-sub">Drop a movie or show screenshot for a visual breakdown and web-grounded narrative context.</p>
+        </div>
+        <div id="frames-key-status" class="frames-key-status hidden">
+          <span class="frames-key-dot"></span>
+          <span id="frames-key-status-text"></span>
+          <button id="frames-open-settings-btn" class="text-link-btn" type="button">Configure</button>
+        </div>
+      </div>
+
+      <!-- Input Deck -->
+      <section class="panel frames-input-panel">
+        <div class="frames-input-grid">
+          <div id="frame-dropzone" class="frame-dropzone" tabindex="0" role="button" aria-label="Upload screenshot">
+            <input id="frame-file-input" type="file" accept="image/*" hidden />
+            <div id="frame-drop-empty" class="frame-drop-empty">
+              <div class="frame-drop-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <rect x="3" y="4" width="18" height="16" rx="3" />
+                  <path d="M12 15V9m0 0l-3 3m3-3l3 3" />
+                </svg>
+              </div>
+              <div class="frame-drop-title">Drop a screenshot here</div>
+              <div class="frame-drop-hint">Click to browse or paste from clipboard &bull; PNG, JPG, WebP</div>
+            </div>
+
+            <div id="frame-preview-wrap" class="frame-preview-wrap hidden">
+              <img id="frame-preview-img" alt="Uploaded frame preview" />
+              <svg id="frame-overlay-svg" class="frame-overlay-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
+              <button id="frame-clear-img-btn" class="frame-clear-img-btn" type="button" title="Remove screenshot" aria-label="Remove screenshot">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="frames-controls-col">
+            <div class="frames-field">
+              <label for="frame-title-input">Movie or Show Title <span class="opt-tag">Optional</span></label>
+              <div class="frame-title-wrap" id="frame-title-wrap">
+                <input
+                  id="frame-title-input"
+                  type="text"
+                  placeholder="Let AI detect, or search a title…"
+                  autocomplete="off"
+                />
+                <button id="frame-title-clear" class="icon-btn hidden" type="button" aria-label="Clear title">
+                  <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+                </button>
+                <div id="frame-title-dropdown" class="frame-title-dropdown hidden" role="listbox"></div>
+              </div>
+              <div id="frame-linked-title" class="frame-linked-title hidden"></div>
+            </div>
+
+            <div class="frames-submit-row">
+              <button id="frame-analyze-btn" class="frame-analyze-btn" type="button" disabled>
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true">
+                  <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z" />
+                </svg>
+                <span id="frame-analyze-label">Analyze Frame</span>
+              </button>
+              <div class="frame-model-select-wrap">
+                <select id="frame-model-select" class="frame-model-select" aria-label="Gemini model">
+                  <option value="gemini-helium">Gemini Helium</option>
+                  <option value="gemini-4-neon">Gemini 4 Neon</option>
+                  <option value="gemini-4-carbon">Gemini 4 Carbon</option>
+                  <option value="gemini-3.8-flash">Gemini 3.8 Flash</option>
+                </select>
+                <svg class="frame-model-chevron" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
+                  <path d="M6 9l6 6 6-6" />
+                </svg>
+              </div>
+            </div>
+
+            <div id="frame-progress-note" class="frame-progress-note hidden"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Results Split -->
+      <div id="frames-results" class="frames-results hidden">
+        <!-- Section 01: Visual Breakdown -->
+        <section id="frame-visual-section" class="frames-section">
+          <div class="frames-section-head collapsible-head" data-collapse-target="visual" role="button" tabindex="0" aria-expanded="true">
+            <div class="frames-section-badge">01</div>
+            <div class="frames-section-head-text">
+              <h2>Visual Breakdown</h2>
+              <p id="frame-visual-summary" class="frames-section-sub"></p>
+            </div>
+            <div id="frame-detected-chip" class="frame-detected-chip hidden"></div>
+            <span class="section-chevron" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 9l6 6 6-6"/></svg>
+            </span>
+          </div>
+
+          <div id="frame-visual-body" class="frames-section-body">
+            <div id="frame-visual-loading" class="frames-skeleton-grid hidden">
+              <div class="skel skel-frame-card tall"></div>
+              <div class="skel skel-frame-card"></div>
+              <div class="skel skel-frame-card"></div>
+              <div class="skel skel-frame-card"></div>
+            </div>
+
+            <div id="frame-visual-content" class="visual-grid hidden">
+              <article class="panel visual-card visual-card-palette">
+                <div class="panel-head">
+                  <h3>Color Palette &amp; Harmony</h3>
+                  <span id="frame-harmony-type" class="harmony-pill"></span>
+                </div>
+                <div class="palette-layout">
+                  <div class="wheel-wrap">
+                    <svg id="color-harmony-wheel" class="color-harmony-wheel" viewBox="0 0 260 260" aria-label="Color harmony wheel"></svg>
+                  </div>
+                  <div class="palette-side">
+                    <div id="frame-color-bar" class="color-share-bar"></div>
+                    <div id="frame-color-swatches" class="color-swatches"></div>
+                    <p id="frame-harmony-note" class="metric-note"></p>
+                  </div>
+                </div>
+              </article>
+
+              <article class="panel visual-card">
+                <div class="panel-head">
+                  <h3>Composition</h3>
+                  <span id="frame-aspect-pill" class="metric-pill hidden"></span>
+                </div>
+                <div id="frame-comp-style" class="metric-headline"></div>
+                <div id="frame-comp-tags" class="metric-tags"></div>
+                <dl id="frame-comp-dl" class="metric-dl"></dl>
+                <p id="frame-comp-note" class="metric-note"></p>
+              </article>
+
+              <article class="panel visual-card visual-card-lighting">
+                <div class="panel-head">
+                  <h3>Lighting</h3>
+                  <span id="frame-light-mood" class="metric-pill hidden"></span>
+                </div>
+                <div id="frame-light-style" class="metric-headline"></div>
+                <div id="frame-light-tags" class="metric-tags"></div>
+                <div id="frame-light-grid" class="lens-hero-specs lighting-hero-specs"></div>
+                <p id="frame-light-note" class="metric-note"></p>
+              </article>
+
+              <article class="panel visual-card visual-card-camera">
+                <div class="panel-head">
+                  <h3>Lens &amp; Camera Specs</h3>
+                  <span class="metric-pill metric-pill-muted">Estimated</span>
+                </div>
+                <div id="frame-lens-primary" class="lens-hero-specs"></div>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        <!-- Section 02: Narrative Context -->
+        <section id="frame-narrative-section" class="frames-section">
+          <div class="frames-section-head collapsible-head" data-collapse-target="narrative" role="button" tabindex="0" aria-expanded="true">
+            <div class="frames-section-badge badge-sec">02</div>
+            <div class="frames-section-head-text">
+              <h2>Narrative Context</h2>
+              <p id="frame-narrative-meta" class="frames-section-sub"></p>
+            </div>
+            <div class="frames-narrative-actions">
+              <button id="frame-spoiler-toggle" class="spoiler-toggle-btn" type="button" aria-pressed="false">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                </svg>
+                <span id="frame-spoiler-label">Spoiler Shield</span>
+              </button>
+              <button id="frame-open-title-btn" class="small-btn hidden" type="button">Open Title &#8599;</button>
+            </div>
+            <span class="section-chevron" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 9l6 6 6-6"/></svg>
+            </span>
+          </div>
+
+          <div id="frame-narrative-body" class="frames-section-body">
+            <div id="frame-narrative-loading" class="frames-skeleton-grid hidden">
+              <div class="skel skel-frame-card tall"></div>
+              <div class="skel skel-frame-card"></div>
+              <div class="skel skel-frame-card"></div>
+            </div>
+
+            <div id="frame-narrative-error" class="panel frames-error-box hidden"></div>
+
+            <div id="frame-narrative-content" class="narrative-stack hidden">
+              <article class="panel narrative-card">
+                <div class="panel-head">
+                  <h3>Story Moment</h3>
+                  <div class="tone-pills">
+                    <span id="frame-pacing-pill" class="metric-pill hidden"></span>
+                    <span id="frame-tone-pill" class="metric-pill metric-pill-sec hidden"></span>
+                  </div>
+                </div>
+                <p id="frame-scene-context" class="narrative-lead"></p>
+                <div id="frame-significance" class="narrative-sub-box hidden"></div>
+                <div id="frame-spoiler-box" class="spoiler-reveal-box hidden">
+                  <div class="spoiler-box-head">Plot Reveal &amp; Consequence</div>
+                  <p id="frame-spoiler-text"></p>
+                </div>
+              </article>
+
+              <article class="panel narrative-card">
+                <div class="panel-head">
+                  <div>
+                    <h3>Tension &amp; Pacing Curve</h3>
+                    <p id="frame-takeaway-line" class="panel-sub"></p>
+                  </div>
+                  <span id="frame-pos-badge" class="harmony-pill"></span>
+                </div>
+                <div class="curve-wrap">
+                  <svg id="tension-curve-svg" class="tension-curve-svg" viewBox="0 0 760 230" role="img" aria-label="Story tension and pacing curve"></svg>
+                  <div id="curve-tooltip" class="curve-tooltip hidden"></div>
+                </div>
+                <div id="frame-story-beats" class="beats-timeline"></div>
+              </article>
+
+              <div class="narrative-bottom-grid">
+                <article class="panel narrative-card">
+                  <div class="panel-head"><h3>Characters in Scene</h3></div>
+                  <div id="frame-characters-list" class="characters-list"></div>
+                </article>
+                <article class="panel narrative-card">
+                  <div class="panel-head"><h3>Web Sources</h3></div>
+                  <div id="frame-citations-list" class="citations-list"></div>
+                  <div id="frame-queries-wrap" class="queries-wrap hidden"></div>
+                </article>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <!-- Minimal Proxy Settings Modal -->
+  <div id="sync-modal" class="modal hidden" aria-hidden="true">
+    <div class="drawer-backdrop" data-close="sync"></div>
+    <div class="modal-card">
+      <div class="drawer-head">
+        <h2>CineSpace Proxy</h2>
+        <button class="icon-btn" data-close="sync" type="button" aria-label="Close settings">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label for="cfg-proxy-url">Cloudflare Worker Proxy URL</label>
+          <input id="cfg-proxy-url" type="url" placeholder="https://cinespace-proxy.yourname.workers.dev" />
+          <small>Your Gemini API key stays hidden inside the Worker's encrypted secret — never exposed in GitHub or the browser.</small>
+        </div>
+        <div class="modal-actions">
+          <button id="save-settings-btn" class="nav-btn nav-btn-accent" type="button">Save &amp; Connect</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <script src="./config.js"></script>
+  <script src="./frames.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
