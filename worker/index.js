@@ -344,6 +344,8 @@ async function fetchWithTimeout(url, headers = {}, timeoutMs = 6000) {
 function cleanWikiText(str = '') {
   return String(str || '')
     .replace(/\[\[(?:[^|\]]*\|)?([^\]]+)\]\]/g, '$1')
+    .replace(/\[\[|\[\[|\]\]/g, '')
+    .replace(/\s*\((?:magazine|newspaper|website)\)/gi, '')
     .replace(/'{2,}/g, '')
     .replace(/&nbsp;/g, ' ')
     .replace(/&amp;/g, '&')
@@ -412,7 +414,7 @@ function extractWikipediaReviews(wikitext) {
     seenUrls.add(key);
 
     const titleClean = cleanWikiText(rawTitle);
-    const workRaw = (rv.match(/\|\s*(?:website|work|magazine|newspaper)\s*=\s*([^|\n}]+)/i) || [])[1]?.trim() || '';
+    const workRaw = (rv.match(/\|\s*(?:website|work|magazine|newspaper)\s*=\s*([^\n}]+?)(?=\s*\|\s*[a-z_-]+\s*=|\s*$)/i) || [])[1]?.trim() || '';
     const dateRaw = (rv.match(/\|\s*date\s*=\s*([^|\n}]+)/i) || [])[1]?.trim() || '';
     const mapped = outletFromUrl(url);
     const outletName = workRaw && !/dotdash|meredith|penske|gannett|pmc|vox media/i.test(workRaw)
@@ -571,7 +573,7 @@ export default {
       const titleMatch = pathname.match(/^\/api\/title\/(movie|series)\/(tt\d+)$/);
       if (request.method === 'GET' && titleMatch) {
         const cache = caches.default;
-        const cacheKey = new Request(`${reqUrl.origin}/v2${reqUrl.pathname}`, { method: 'GET' });
+        const cacheKey = new Request(`${reqUrl.origin}/v3${reqUrl.pathname}`, { method: 'GET' });
         const cached = await cache.match(cacheKey);
         if (cached) {
           const data = await cached.json();
