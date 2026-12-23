@@ -624,7 +624,7 @@ export default {
 
         const { candidate, model } = await callGemini(env, body.modelOverride, {
           contents: [{ role: 'user', parts: [{ inline_data: { mime_type: img.mimeType, data: img.data } }, { text: prompt }] }],
-          generationConfig: { temperature: 0.2, maxOutputTokens: 900, responseMimeType: 'application/json', responseSchema: VISUAL_SCHEMA }
+          generationConfig: { temperature: 0.2, maxOutputTokens: 2500, responseMimeType: 'application/json', responseSchema: VISUAL_SCHEMA }
         }, body.thinkingLevel === 'medium' ? 'medium' : 'minimal');
 
         const parsed = extractJsonObject(extractText(candidate));
@@ -695,18 +695,22 @@ export default {
           'You are a film historian and story analyst with Google Search access.',
           targetLabel ? `Target title: ${targetLabel}` : 'Identify the movie or TV show from the frame and verify with Google Search.',
           body.visualSummary ? `Visual description: ${body.visualSummary}` : '',
-          'Return ONLY valid JSON with: identifiedTitle, identifiedYear, identifiedType, episodeOrTimestamp, sceneContext (2-3 crisp sentences), spoilerText, narrativeSignificance, plainEnglishTakeaway, pacingLabel, emotionalTone, currentFramePositionPct (0-100), characters ([{name, actor, roleInScene, arcNote, isSpoiler}]), storyBeats (5-7 ordered [{label, positionPct, tension, description, isCurrentFrame, isSpoiler}]), tensionCurve (10-12 points [{positionPct, tension, phase, label}]).',
-          'Keep every text value crisp, beginner-friendly, and scannable. Do NOT invent URLs inside JSON.'
+          'Return ONLY raw valid JSON (NO markdown code fences, NO prose outside JSON) with:',
+          'identifiedTitle, identifiedYear, identifiedType, episodeOrTimestamp, sceneContext (2 short sentences), spoilerText (1 short sentence), narrativeSignificance (1 short sentence), plainEnglishTakeaway (1 short sentence), pacingLabel (2-3 words), emotionalTone (2-3 words), currentFramePositionPct (0-100 accurate to where this scene sits in the episode/movie), characters (max 4 [{name, actor, roleInScene, arcNote, isSpoiler}]), storyBeats (5 ordered [{label, positionPct, tension, description, isCurrentFrame, isSpoiler}]), tensionCurve (8 points [{positionPct, tension, phase, label}]).',
+          'Keep every string concise and beginner-friendly. Do NOT invent URLs inside JSON.'
         ].filter(Boolean).join('\n');
 
         const { candidate, model } = await callGemini(env, body.modelOverride, {
           contents: [{ role: 'user', parts: [{ inline_data: { mime_type: img.mimeType, data: img.data } }, { text: prompt }] }],
           tools: [{ google_search: {} }],
-          generationConfig: { temperature: 0.3, maxOutputTokens: 1200 }
+          generationConfig: { temperature: 0.3, maxOutputTokens: 4096 }
         }, body.thinkingLevel === 'medium' ? 'medium' : 'low');
 
         const text = extractText(candidate);
-        const parsed = extractJsonObject(text) || {};
+        const parsed = extractJsonObject(text);
+        if (!parsed) {
+          return jsonResponse({ error: 'Narrative response was incomplete — please click Retry.' }, 502, cors);
+        }
         const citations = extractCitations(candidate);
         const searchQueries = Array.isArray(candidate?.groundingMetadata?.webSearchQueries)
           ? candidate.groundingMetadata.webSearchQueries.slice(0, 5)
