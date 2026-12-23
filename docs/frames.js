@@ -1084,7 +1084,7 @@
         ? [visual.detectedTitle, visual.detectedYear ? `(${visual.detectedYear})` : ''].filter(Boolean).join(' ')
         : '';
       if (detected) {
-        chip.textContent = visual.confidence ? `${detected} · ${visual.confidence}` : detected;
+        chip.textContent = detected;
         chip.classList.remove('hidden');
       } else {
         chip.classList.add('hidden');
