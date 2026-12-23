@@ -215,59 +215,81 @@
       cards.innerHTML = '';
       const items = Array.isArray(t.reviews?.items) ? t.reviews.items : [];
       if (!items.length) {
-        const empty = document.createElement('div');
-        empty.className = 'dd-empty';
-        empty.textContent = 'No critic reviews matched yet — click above to explore IMDb / Rotten Tomatoes.';
-        cards.appendChild(empty);
+        const fallbackCard = document.createElement('div');
+        fallbackCard.className = 'critic-card';
+        const mh = document.createElement('div');
+        mh.className = 'critic-masthead';
+        const name = document.createElement('span');
+        name.className = 'masthead-name';
+        name.textContent = 'Critic Reviews';
+        mh.appendChild(name);
+        const body = document.createElement('div');
+        body.className = 'critic-body';
+        const a = document.createElement('a');
+        a.className = 'critic-link';
+        a.href = `https://www.google.com/search?q=${encodeURIComponent(`"${t.title}" review`)}`;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        a.textContent = `Search critic reviews for ${t.title} ↗`;
+        body.appendChild(a);
+        fallbackCard.append(mh, body);
+        cards.appendChild(fallbackCard);
         return;
       }
       for (const item of items) {
         const card = document.createElement('div');
-        card.className = 'critic-card';
+        const roleClass = /guardian/i.test(item.outlet) ? 'guardian-card' : (/roger/i.test(item.outlet) ? 'ebert-card' : '');
+        card.className = `critic-card ${roleClass}`.trim();
         if (item.accent) card.style.setProperty('--critic-accent', item.accent);
 
-        const head = document.createElement('div');
-        head.className = 'critic-head';
-        const outlet = document.createElement('span');
-        outlet.className = 'critic-outlet';
-        outlet.textContent = item.outlet;
-        const date = document.createElement('span');
-        date.className = 'critic-date';
-        date.textContent = item.primary?.date || '';
-        head.append(outlet, date);
-        card.appendChild(head);
+        const masthead = document.createElement('div');
+        masthead.className = 'critic-masthead';
+        const outletSpan = document.createElement('span');
+        outletSpan.className = 'masthead-name';
+        outletSpan.textContent = item.outlet || 'Critic Review';
+        const dateSpan = document.createElement('span');
+        dateSpan.className = 'critic-date';
+        dateSpan.textContent = item.primary?.date || '';
+        masthead.append(outletSpan, dateSpan);
 
+        const bodyEl = document.createElement('div');
+        bodyEl.className = 'critic-body';
         if (item.primary?.url) {
           const a = document.createElement('a');
-          a.className = 'critic-headline';
+          a.className = 'critic-link';
           a.href = item.primary.url;
           a.target = '_blank';
           a.rel = 'noopener noreferrer';
           a.textContent = `${item.primary.title} ↗`;
-          card.appendChild(a);
+          bodyEl.appendChild(a);
         }
 
+        const altEl = document.createElement('div');
+        altEl.className = 'critic-alternates';
         for (const alt of (item.alternates || []).slice(0, 1)) {
           if (!alt?.url) continue;
           const altLink = document.createElement('a');
-          altLink.className = 'critic-alt';
+          altLink.className = 'critic-alt-link';
           altLink.href = alt.url;
           altLink.target = '_blank';
           altLink.rel = 'noopener noreferrer';
           altLink.textContent = `• ${alt.title}${alt.date ? ` (${alt.date})` : ''}`;
-          card.appendChild(altLink);
+          altEl.appendChild(altLink);
         }
 
+        const footer = document.createElement('div');
+        footer.className = 'critic-footer';
         if (item.searchUrl) {
-          const more = document.createElement('a');
-          more.className = 'critic-more';
-          more.href = item.searchUrl;
-          more.target = '_blank';
-          more.rel = 'noopener noreferrer';
-          more.textContent = `More on ${item.outlet} ↗`;
-          card.appendChild(more);
+          const searchLink = document.createElement('a');
+          searchLink.className = 'critic-search-link';
+          searchLink.href = item.searchUrl;
+          searchLink.target = '_blank';
+          searchLink.rel = 'noopener noreferrer';
+          searchLink.textContent = `More on ${item.outlet || 'critic site'} ↗`;
+          footer.appendChild(searchLink);
         }
 
+        card.append(masthead, bodyEl, altEl, footer);
         cards.appendChild(card);
       }
     }

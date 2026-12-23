@@ -362,42 +362,33 @@ function formatDateShort(raw = '') {
 
 function outletFromUrl(urlStr = '') {
   const hostMap = [
-    [/theguardian\.com/i, 'The Guardian', '#fbbf24'],
-    [/rogerebert\.com/i, 'RogerEbert.com', '#ef4444'],
-    [/hollywoodreporter\.com/i, 'The Hollywood Reporter', '#f87171'],
-    [/variety\.com/i, 'Variety', '#60a5fa'],
-    [/indiewire\.com/i, 'IndieWire', '#34d399'],
-    [/ew\.com/i, 'Entertainment Weekly', '#f472b6'],
-    [/sfchronicle\.com/i, 'San Francisco Chronicle', '#93c5fd'],
-    [/nytimes\.com/i, 'The New York Times', '#e5e7eb'],
-    [/rollingstone\.com/i, 'Rolling Stone', '#fb7185'],
-    [/empireonline\.com/i, 'Empire', '#f59e0b'],
-    [/collider\.com/i, 'Collider', '#a78bfa'],
-    [/ign\.com/i, 'IGN', '#ef4444'],
-    [/vulture\.com/i, 'Vulture', '#facc15'],
-    [/avclub\.com/i, 'The A.V. Club', '#38bdf8'],
-    [/polygon\.com/i, 'Polygon', '#f472b6'],
-    [/bbc\./i, 'BBC', '#e2e8f0'],
-    [/latimes\.com/i, 'Los Angeles Times', '#cbd5e1'],
-    [/washingtonpost\.com/i, 'The Washington Post', '#cbd5e1'],
-    [/theatlantic\.com/i, 'The Atlantic', '#fbbf24'],
-    [/newyorker\.com/i, 'The New Yorker', '#e2e8f0'],
-    [/cinemaexpress\.com/i, 'Cinema Express', '#fb923c']
+    [/theguardian\.com/i, 'The Guardian', '#fbbf24', 100],
+    [/rogerebert\.com/i, 'RogerEbert.com', '#ef4444', 100],
+    [/nytimes\.com/i, 'The New York Times', '#e5e7eb', 90],
+    [/variety\.com/i, 'Variety', '#60a5fa', 88],
+    [/hollywoodreporter\.com/i, 'The Hollywood Reporter', '#f87171', 86],
+    [/indiewire\.com/i, 'IndieWire', '#34d399', 84],
+    [/rollingstone\.com/i, 'Rolling Stone', '#fb7185', 82],
+    [/avclub\.com/i, 'The A.V. Club', '#38bdf8', 80],
+    [/vulture\.com/i, 'Vulture', '#facc15', 78],
+    [/ew\.com/i, 'Entertainment Weekly', '#f472b6', 76],
+    [/empireonline\.com/i, 'Empire', '#f59e0b', 74],
+    [/collider\.com/i, 'Collider', '#a78bfa', 72],
+    [/ign\.com/i, 'IGN', '#ef4444', 70],
+    [/theatlantic\.com/i, 'The Atlantic', '#fbbf24', 68],
+    [/newyorker\.com/i, 'The New Yorker', '#e2e8f0', 68],
+    [/bbc\./i, 'BBC', '#e2e8f0', 66],
+    [/latimes\.com/i, 'Los Angeles Times', '#cbd5e1', 64],
+    [/washingtonpost\.com/i, 'The Washington Post', '#cbd5e1', 64],
+    [/sfchronicle\.com/i, 'San Francisco Chronicle', '#93c5fd', 60]
   ];
-  for (const [re, name, accent] of hostMap) {
-    if (re.test(urlStr)) return { name, accent };
+  for (const [re, name, accent, score] of hostMap) {
+    if (re.test(urlStr)) return { name, accent, score };
   }
-  try {
-    const h = new URL(urlStr).hostname.replace(/^www\./, '');
-    const base = h.split('.')[0];
-    return { name: base.charAt(0).toUpperCase() + base.slice(1), accent: '#c4b5fd' };
-  } catch {
-    return { name: 'Critic', accent: '#c4b5fd' };
-  }
+  return null;
 }
 
 function extractWikipediaReviews(wikitext) {
-  const priorityRe = /theguardian|rogerebert|hollywoodreporter|variety|indiewire|ew\.com|nytimes|rollingstone|empireonline|vulture|avclub|collider|ign\.com|sfchronicle|bbc\.|theatlantic|newyorker/i;
   const refs = [...wikitext.matchAll(/\{\{cite (?:web|news|magazine)([\s\S]*?)\}\}/gi)].map((m) => m[1]);
   const candidates = [];
   const seenUrls = new Set();
@@ -409,24 +400,22 @@ function extractWikipediaReviews(wikitext) {
     if (/metacritic\.com|rottentomatoes\.com|imdb\.com|wikipedia\.org|archive\.org/i.test(url)) continue;
     if (!/review/i.test(rawTitle)) continue;
 
+    const mapped = outletFromUrl(url);
+    if (!mapped) continue; // Only allow trusted major outlets (never random blogs like WckD Reviews)
+
     const key = url.toLowerCase();
     if (seenUrls.has(key)) continue;
     seenUrls.add(key);
 
     const titleClean = cleanWikiText(rawTitle);
-    const workRaw = (rv.match(/\|\s*(?:website|work|magazine|newspaper)\s*=\s*([^\n}]+?)(?=\s*\|\s*[a-z_-]+\s*=|\s*$)/i) || [])[1]?.trim() || '';
     const dateRaw = (rv.match(/\|\s*date\s*=\s*([^|\n}]+)/i) || [])[1]?.trim() || '';
-    const mapped = outletFromUrl(url);
-    const outletName = workRaw && !/dotdash|meredith|penske|gannett|pmc|vox media/i.test(workRaw)
-      ? cleanWikiText(workRaw)
-      : mapped.name;
 
     let host = '';
     try { host = new URL(url).hostname.replace(/^www\./, ''); } catch { host = ''; }
 
     candidates.push({
-      score: priorityRe.test(url) ? 2 : 1,
-      outlet: outletName,
+      score: mapped.score,
+      outlet: mapped.name,
       accent: mapped.accent,
       searchUrl: host ? `https://www.google.com/search?q=${encodeURIComponent(`site:${host} review`)}` : url,
       primary: {
@@ -438,6 +427,7 @@ function extractWikipediaReviews(wikitext) {
     });
   }
 
+  // Strictly prefer RogerEbert.com & The Guardian first, then highest-popularity major critics
   candidates.sort((a, b) => b.score - a.score);
   const byOutlet = new Map();
   for (const c of candidates) {
@@ -573,7 +563,7 @@ export default {
       const titleMatch = pathname.match(/^\/api\/title\/(movie|series)\/(tt\d+)$/);
       if (request.method === 'GET' && titleMatch) {
         const cache = caches.default;
-        const cacheKey = new Request(`${reqUrl.origin}/v3${reqUrl.pathname}`, { method: 'GET' });
+        const cacheKey = new Request(`${reqUrl.origin}/v4${reqUrl.pathname}`, { method: 'GET' });
         const cached = await cache.match(cacheKey);
         if (cached) {
           const data = await cached.json();
