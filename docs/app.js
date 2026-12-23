@@ -6,6 +6,7 @@
   const state = {
     currentTitle: null,
     searchResults: [],
+    activeDropdownIdx: -1,
     searchTimer: null,
     searchAbort: null
   };
@@ -135,7 +136,19 @@
   }
 
   function closeDropdown() {
+    state.activeDropdownIdx = -1;
     $('search-dropdown')?.classList.add('hidden');
+  }
+
+  function setActiveDropdownItem(idx) {
+    const dd = $('search-dropdown');
+    if (!dd) return;
+    const items = dd.querySelectorAll('.search-item');
+    if (!items.length) return;
+    const next = ((idx % items.length) + items.length) % items.length;
+    state.activeDropdownIdx = next;
+    items.forEach((el, i) => el.classList.toggle('active', i === next));
+    items[next].scrollIntoView({ block: 'nearest' });
   }
 
   function handleSearchInput(val) {
@@ -143,26 +156,52 @@
     $('search-clear')?.classList.toggle('hidden', !q);
     clearTimeout(state.searchTimer);
     if (q.length < 2) {
+      state.searchResults = [];
       closeDropdown();
       return;
     }
     state.searchTimer = setTimeout(async () => {
-      if (!getApiBase()) return;
+      const dd = $('search-dropdown');
+      if (!dd) return;
+      if (!getApiBase()) {
+        dd.innerHTML = '';
+        const msg = document.createElement('button');
+        msg.type = 'button';
+        msg.className = 'search-item';
+        const info = document.createElement('div');
+        info.className = 'search-info';
+        const title = document.createElement('div');
+        title.className = 'search-title';
+        title.textContent = 'Connect Proxy URL to search';
+        const sub = document.createElement('div');
+        sub.className = 'search-sub';
+        sub.textContent = 'Click here to open CineSpace Proxy settings';
+        info.append(title, sub);
+        msg.appendChild(info);
+        msg.addEventListener('click', () => {
+          closeDropdown();
+          if ($('cfg-proxy-url')) $('cfg-proxy-url').value = getApiBase();
+          $('sync-modal')?.classList.remove('hidden');
+        });
+        dd.appendChild(msg);
+        dd.classList.remove('hidden');
+        return;
+      }
       if (state.searchAbort) state.searchAbort.abort();
       state.searchAbort = new AbortController();
       $('search-spinner')?.classList.remove('hidden');
       try {
         const res = await fetch(apiUrl(`/api/search?q=${encodeURIComponent(q)}`), { signal: state.searchAbort.signal });
         const data = await res.json();
-        const dd = $('search-dropdown');
-        if (!dd) return;
         dd.innerHTML = '';
         const list = Array.isArray(data.results) ? data.results : [];
+        state.searchResults = list;
+        state.activeDropdownIdx = -1;
         if (!list.length) {
           closeDropdown();
           return;
         }
-        list.forEach((item) => {
+        list.forEach((item, idx) => {
           const btn = document.createElement('button');
           btn.type = 'button';
           btn.className = 'search-item';
@@ -180,6 +219,7 @@
           sub.textContent = [item.year, item.type === 'series' ? 'Series' : 'Film'].filter(Boolean).join(' • ');
           info.append(title, sub);
           btn.append(img, info);
+          btn.addEventListener('mouseenter', () => setActiveDropdownItem(idx));
           btn.addEventListener('click', () => {
             closeDropdown();
             selectTitle(item.type, item.id);
@@ -192,7 +232,7 @@
       } finally {
         $('search-spinner')?.classList.add('hidden');
       }
-    }, 240);
+    }, 200);
   }
 
   function handleRouteFromHash() {
@@ -226,11 +266,48 @@
       });
     });
 
-    $('search-input')?.addEventListener('input', (e) => handleSearchInput(e.target.value));
+    const searchInput = $('search-input');
+    searchInput?.addEventListener('input', (e) => handleSearchInput(e.target.value));
+    searchInput?.addEventListener('focus', () => {
+      if (searchInput.value.trim().length >= 2) handleSearchInput(searchInput.value);
+    });
+    searchInput?.addEventListener('keydown', (e) => {
+      if ($('search-dropdown')?.classList.contains('hidden')) return;
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        setActiveDropdownItem(state.activeDropdownIdx + 1);
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        setActiveDropdownItem(state.activeDropdownIdx - 1);
+      } else if (e.key === 'Enter') {
+        const idx = state.activeDropdownIdx >= 0 ? state.activeDropdownIdx : 0;
+        const picked = state.searchResults[idx];
+        if (picked) {
+          e.preventDefault();
+          closeDropdown();
+          selectTitle(picked.type, picked.id);
+        }
+      } else if (e.key === 'Escape') {
+        closeDropdown();
+      }
+    });
     $('search-clear')?.addEventListener('click', () => {
-      $('search-input').value = '';
+      if (searchInput) searchInput.value = '';
       $('search-clear').classList.add('hidden');
+      state.searchResults = [];
       closeDropdown();
+      searchInput?.focus();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        const tag = document.activeElement?.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+        e.preventDefault();
+        searchInput?.focus();
+      } else if (e.key === 'Escape') {
+        $('sync-modal')?.classList.add('hidden');
+        closeDropdown();
+      }
     });
     document.addEventListener('click', (e) => {
       if (!$('search-wrap')?.contains(e.target)) closeDropdown();
