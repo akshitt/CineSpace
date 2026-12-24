@@ -1525,7 +1525,7 @@ export default {
         const [visualOutcome, triageOutcome] = await Promise.allSettled([
           callGemini(env, body.modelOverride, {
             contents: [{ role: 'user', parts: [{ inline_data: { mime_type: img.mimeType, data: img.data } }, { text: prompt }] }],
-            generationConfig: { temperature: 0.2, maxOutputTokens: 1200, responseMimeType: 'application/json', responseSchema: VISUAL_SCHEMA }
+            generationConfig: { temperature: 0.2, maxOutputTokens: 4096, responseMimeType: 'application/json', responseSchema: VISUAL_SCHEMA }
           }, thinkingLevel),
           useDecisions
             ? callGeminiDecisions(env, triageInput, buildFrameTriageQuestions(), body.decisionModel)
@@ -1539,7 +1539,10 @@ export default {
           : null;
 
         const parsed = extractJsonObject(extractText(candidate));
-        if (!parsed) return jsonResponse({ error: 'Could not parse visual analysis JSON.' }, 502, cors);
+        if (!parsed) {
+          const reason = candidate?.finishReason ? ` (${candidate.finishReason})` : '';
+          return jsonResponse({ error: `Could not parse visual analysis JSON${reason}.` }, 502, cors);
+        }
 
         const visual = {
           model,
