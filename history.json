@@ -1,7 +1,15 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-24T15:35:12.867Z",
+  "updatedAt": "2026-12-24T15:35:54.294Z",
   "items": [
+    {
+      "imdbId": "tt21072112",
+      "type": "series",
+      "title": "Bodkin",
+      "year": "2024",
+      "poster": "https://images.metahub.space/poster/small/tt21072112/img",
+      "viewedAt": "2026-12-24T15:35:54.294Z"
+    },
     {
       "imdbId": "tt33043892",
       "type": "series",
@@ -49,14 +57,6 @@
       "year": "2026",
       "poster": "https://images.metahub.space/poster/small/tt31378509/img",
       "viewedAt": "2026-12-24T05:14:30.457Z"
-    },
-    {
-      "imdbId": "tt21072112",
-      "type": "series",
-      "title": "Bodkin",
-      "year": "2024",
-      "poster": "https://images.metahub.space/poster/small/tt21072112/img",
-      "viewedAt": "2026-12-23T13:38:38.473Z"
     },
     {
       "imdbId": "tt4047038",
