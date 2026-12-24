@@ -3,7 +3,7 @@
 // Supports 3-layer RSI injection, selective Level-Up slot replacement,
 // ephemeral multimodal image input, NDJSON streaming, and batch JSON.
 
-export const PYQ_PROMPT_VERSION = '2026-12-24-v5-rsi-img';
+export const PYQ_PROMPT_VERSION = '2026-12-24-v6-juicy-hl';
 
 export const SLOT_SPEC = [
   { slot: 0, tag: 'I', role: 'INTRO' },
@@ -26,7 +26,8 @@ Generate distinct, topper-grade, non-overlapping VA pills matching the requested
 
 Style rules (every pill):
 - Body: strictly 18–32 words. Telegraphic, high-signal, exam-replicable. NO semicolons, NO filler ("it is important to note", "in conclusion"), NO markdown lists.
-- Wrap 1–2 highest-yield phrases/stats/anchors in [[double brackets]] for highlights.
+- Wrap 1–2 highest-yield phrases in [[double brackets]] for highlights.
+- HIGHLIGHT DISCIPLINE (STRICT): ONLY wrap examiner-magnet, copy-worthy gems — striking conceptual contrasts/metaphors (e.g. [[episodic adjudicators into supervisory monitors]]), sharp topper-grade phrasing, killer stats/ratios (e.g. [[₹7,91,493 cr local grants]]), landmark doctrines, or rare committee/policy anchors. NEVER wrap mundane, generic, or everyday words/domains (e.g. NEVER highlight [[criminal investigation]], [[education]], [[governance]], [[environment]], [[corruption]], [[health]], [[transparency]], or list items). If a pill already contains a vivid phrase vs a plain noun, ALWAYS highlight the vivid phrase.
 - Use → or ⇒ ONLY for genuine causal chains (Cause → Mechanism → Outcome). Use · for parallel short items.
 - Title: sharp 2–4 word conceptual label.
 - Source: ultra-clean short citation ONLY (max 30 chars, e.g. "16th FC", "Art. 280", "2nd ARC 4th (2007)", "ISFR 2023"). NEVER include bracketed anchor IDs like [GS2-S05] or [UP-S01].
