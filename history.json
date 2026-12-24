@@ -1,7 +1,15 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-24T05:22:09.884Z",
+  "updatedAt": "2026-12-24T06:07:29.796Z",
   "items": [
+    {
+      "imdbId": "tt18974452",
+      "type": "series",
+      "title": "Such Brave Girls",
+      "year": "2023",
+      "poster": "https://images.metahub.space/poster/small/tt18974452/img",
+      "viewedAt": "2026-12-24T06:07:29.796Z"
+    },
     {
       "imdbId": "tt40855841",
       "type": "movie",
@@ -89,14 +97,6 @@
       "year": "2020",
       "poster": "https://images.metahub.space/poster/small/tt10413648/img",
       "viewedAt": "2026-12-16T14:22:08.571Z"
-    },
-    {
-      "imdbId": "tt18974452",
-      "type": "series",
-      "title": "Such Brave Girls",
-      "year": "2023",
-      "poster": "https://images.metahub.space/poster/small/tt18974452/img",
-      "viewedAt": "2026-12-16T04:05:22.267Z"
     },
     {
       "imdbId": "tt9243804",
