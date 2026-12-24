@@ -1,7 +1,15 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-24T05:16:14.871Z",
+  "updatedAt": "2026-12-24T05:16:18.211Z",
   "items": [
+    {
+      "imdbId": "tt6712390",
+      "type": "series",
+      "title": "Requiem",
+      "year": "2018",
+      "poster": "https://images.metahub.space/poster/small/tt6712390/img",
+      "viewedAt": "2026-12-24T05:16:18.211Z"
+    },
     {
       "imdbId": "tt8014982",
       "type": "series",
@@ -73,14 +81,6 @@
       "year": "2023",
       "poster": "https://images.metahub.space/poster/small/tt15398776/img",
       "viewedAt": "2026-12-16T14:32:38.019Z"
-    },
-    {
-      "imdbId": "tt6712390",
-      "type": "series",
-      "title": "Requiem",
-      "year": "2018",
-      "poster": "https://images.metahub.space/poster/small/tt6712390/img",
-      "viewedAt": "2026-12-16T14:32:25.112Z"
     },
     {
       "imdbId": "tt10413648",
