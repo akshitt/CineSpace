@@ -663,24 +663,24 @@ function buildFrameTriageQuestions() {
     visual_complexity: {
       type: 'score',
       instructions: 'Rate visual composition and lighting complexity from 1 (simple single-subject flat frame) to 5 (dense multi-layer cinematic staging).',
-      criteria: {
-        '1': 'Minimal or flat frame with one simple focal point.',
-        '2': 'Straightforward staging and standard lighting.',
-        '3': 'Balanced depth layers and deliberate lighting.',
-        '4': 'Rich multi-plane blocking with expressive color/light.',
-        '5': 'Highly intricate masterpiece-level staging and atmosphere.'
-      }
+      criteria: [
+        'Minimal or flat frame with one simple focal point.',
+        'Straightforward staging and standard lighting.',
+        'Balanced depth layers and deliberate lighting.',
+        'Rich multi-plane blocking with expressive color/light.',
+        'Highly intricate masterpiece-level staging and atmosphere.'
+      ]
     },
     emotional_intensity: {
       type: 'score',
       instructions: 'Rate visible dramatic tension/emotional intensity from 1 (calm/neutral) to 5 (peak crisis/climax).',
-      criteria: {
-        '1': 'Quiet, neutral, or establishing calm.',
-        '2': 'Mild mood or everyday dialogue.',
-        '3': 'Noticeable emotional weight or subtle unease.',
-        '4': 'Strong conflict, grief, fear, or high stakes.',
-        '5': 'Extreme peak tension, violence, or climax.'
-      }
+      criteria: [
+        'Quiet, neutral, or establishing calm.',
+        'Mild mood or everyday dialogue.',
+        'Noticeable emotional weight or subtle unease.',
+        'Strong conflict, grief, fear, or high stakes.',
+        'Extreme peak tension, violence, or climax.'
+      ]
     }
   };
 }
@@ -794,36 +794,40 @@ function buildDeterministicVibeSignals(t = {}) {
 
   if (critScore != null && crowdScore != null) {
     const delta = Math.round(critScore - crowdScore); // + means critics higher, - means crowd higher
+    const leftLabel = rtCrit != null ? 'Critics (RT)' : 'Critics (MC)';
+    const rightLabel = rtAud != null ? 'Audience (RT)' : 'Crowd (IMDb)';
     const basis = rtCrit != null && rtAud != null
       ? `RT ${rtCrit}% critics vs ${rtAud}% audience`
       : (rtCrit != null ? `RT ${rtCrit}% vs IMDb ${imdb}/10` : `MC ${mc} vs IMDb ${imdb}/10`);
+    const compare = { leftLabel, leftScore: critScore, leftUnit: '%', rightLabel, rightScore: crowdScore, rightUnit: '%' };
 
     if (lb != null && lb >= 3.85 && (imdb == null || lbPct - Math.round(imdb * 10) >= 6 || (lbCount != null && lbCount < 350000))) {
-      criticVsCrowd = { label: 'Cult Classic', tone: 'peak', delta, basis, summary: 'Cinephiles rate this notably higher than the mainstream.' };
+      criticVsCrowd = { label: 'Cult Classic', tone: 'peak', delta, basis, summary: 'Cinephiles rate this notably higher than the mainstream.', compare };
     } else if (delta >= 15) {
-      criticVsCrowd = { label: 'Critic Darling', tone: 'info', delta, basis, summary: 'Critics adore it more than casual audiences.' };
+      criticVsCrowd = { label: 'Critic Darling', tone: 'info', delta, basis, summary: 'Critics adore it more than casual audiences.', compare };
     } else if (delta <= -15) {
-      criticVsCrowd = { label: 'Crowd Pleaser', tone: 'good', delta, basis, summary: 'Audiences love it far more than critics did.' };
+      criticVsCrowd = { label: 'Crowd Pleaser', tone: 'good', delta, basis, summary: 'Audiences love it far more than critics did.', compare };
     } else if (critScore >= 80 && crowdScore >= 80) {
-      criticVsCrowd = { label: 'Universal Hit', tone: 'peak', delta, basis, summary: 'Critics and audiences strongly agree on this one.' };
+      criticVsCrowd = { label: 'Universal Hit', tone: 'peak', delta, basis, summary: 'Critics and audiences strongly agree on this one.', compare };
     } else if (Math.abs(delta) >= 10 && critScore >= 50 && crowdScore >= 50) {
-      criticVsCrowd = { label: 'Divisive', tone: 'warn', delta, basis, summary: 'Splits opinions between critics and the crowd.' };
+      criticVsCrowd = { label: 'Divisive', tone: 'warn', delta, basis, summary: 'Splits opinions between critics and the crowd.', compare };
     } else if (critScore >= 68 && crowdScore >= 68) {
-      criticVsCrowd = { label: 'Well Liked', tone: 'good', delta, basis, summary: 'Solid consensus on both sides.' };
+      criticVsCrowd = { label: 'Well Liked', tone: 'good', delta, basis, summary: 'Solid consensus on both sides.', compare };
     } else if (critScore < 55 && crowdScore < 55) {
-      criticVsCrowd = { label: 'Tough Sell', tone: 'warn', delta, basis, summary: 'Low consensus across critics and viewers.' };
+      criticVsCrowd = { label: 'Tough Sell', tone: 'warn', delta, basis, summary: 'Low consensus across critics and viewers.', compare };
     } else {
-      criticVsCrowd = { label: 'Mixed Bag', tone: 'neutral', delta, basis, summary: 'Depends heavily on your mood and taste.' };
+      criticVsCrowd = { label: 'Mixed Bag', tone: 'neutral', delta, basis, summary: 'Depends heavily on your mood and taste.', compare };
     }
   } else if (lb != null && imdb != null) {
     const delta = Math.round(lbPct - imdb * 10);
     const basis = `Letterboxd ${lb}/5 vs IMDb ${imdb}/10`;
+    const compare = { leftLabel: 'Letterboxd', leftScore: lbPct, leftUnit: '%', rightLabel: 'IMDb', rightScore: Math.round(imdb * 10), rightUnit: '%' };
     if (lb >= 3.9 && delta >= 6) {
-      criticVsCrowd = { label: 'Cult Classic', tone: 'peak', delta, basis, summary: 'A Letterboxd favorite punching above its mainstream score.' };
+      criticVsCrowd = { label: 'Cult Classic', tone: 'peak', delta, basis, summary: 'A Letterboxd favorite punching above its mainstream score.', compare };
     } else if (lb >= 3.8 && imdb >= 7.8) {
-      criticVsCrowd = { label: 'Universal Hit', tone: 'peak', delta, basis, summary: 'Loved on both Letterboxd and IMDb.' };
+      criticVsCrowd = { label: 'Universal Hit', tone: 'peak', delta, basis, summary: 'Loved on both Letterboxd and IMDb.', compare };
     } else {
-      criticVsCrowd = { label: delta >= 8 ? 'Cinephile Pick' : (delta <= -8 ? 'Mainstream Hit' : 'Well Aligned'), tone: 'good', delta, basis, summary: delta >= 8 ? 'Film fans rate this higher than general audiences.' : 'Consistent scores across communities.' };
+      criticVsCrowd = { label: delta >= 8 ? 'Cinephile Pick' : (delta <= -8 ? 'Mainstream Hit' : 'Well Aligned'), tone: 'good', delta, basis, summary: delta >= 8 ? 'Film fans rate this higher than general audiences.' : 'Consistent scores across communities.', compare };
     }
   } else if (imdb != null) {
     criticVsCrowd = {
@@ -831,7 +835,8 @@ function buildDeterministicVibeSignals(t = {}) {
       tone: imdb >= 8.0 ? 'peak' : (imdb >= 7.0 ? 'good' : 'neutral'),
       delta: null,
       basis: `IMDb ${imdb}/10`,
-      summary: 'Based on IMDb audience consensus.'
+      summary: 'Based on IMDb audience consensus.',
+      compare: { leftLabel: 'IMDb', leftScore: Math.round(imdb * 10), leftUnit: '%', rightLabel: '', rightScore: null, rightUnit: '' }
     };
   }
 
@@ -873,101 +878,101 @@ function buildVibeCheckQuestions() {
     pacing: {
       type: 'score',
       instructions: 'Rate narrative pacing from 1 (very slow-burn, meditative) to 5 (relentless, fast-moving).',
-      criteria: {
-        '1': 'Deeply slow-burn, patient, contemplative.',
-        '2': 'Measured, unhurried build.',
-        '3': 'Balanced rhythm with breathing room.',
-        '4': 'Brisk, propulsive momentum.',
-        '5': 'Relentless edge-of-seat pace.'
-      }
+      criteria: [
+        'Deeply slow-burn, patient, contemplative.',
+        'Measured, unhurried build.',
+        'Balanced rhythm with breathing room.',
+        'Brisk, propulsive momentum.',
+        'Relentless edge-of-seat pace.'
+      ]
     },
     weight: {
       type: 'score',
       instructions: 'Rate emotional weight from 1 (breezy, light comfort watch) to 5 (emotionally devastating or heavy).',
-      criteria: {
-        '1': 'Light, breezy, easy comfort.',
-        '2': 'Playful with minor stakes.',
-        '3': 'Balanced drama and levity.',
-        '4': 'Serious, resonant, lingers after.',
-        '5': 'Bleak, intense, or devastating.'
-      }
+      criteria: [
+        'Light, breezy, easy comfort.',
+        'Playful with minor stakes.',
+        'Balanced drama and levity.',
+        'Serious, resonant, lingers after.',
+        'Bleak, intense, or devastating.'
+      ]
     },
     attention: {
       type: 'score',
       instructions: 'Rate viewer attention required from 1 (casual/second-screen OK) to 5 (eyes-on, dense details/subtitles/mystery).',
-      criteria: {
-        '1': 'Easy background or casual watch.',
-        '2': 'Light focus needed.',
-        '3': 'Worth putting the phone down.',
-        '4': 'Demands steady focus for clues or craft.',
-        '5': 'Fully locked-in, miss a scene and you miss it.'
-      }
+      criteria: [
+        'Easy background or casual watch.',
+        'Light focus needed.',
+        'Worth putting the phone down.',
+        'Demands steady focus for clues or craft.',
+        'Fully locked-in, miss a scene and you miss it.'
+      ]
     },
     endingPayoff: {
       type: 'score',
       instructions: 'Rate typical ending style from 1 (ambiguous, open-ended, arthouse) to 5 (neat, cathartic, crowd-pleasing payoff).',
-      criteria: {
-        '1': 'Open-ended, cryptic, or unresolved.',
-        '2': 'Bittersweet or lingering ambiguity.',
-        '3': 'Mixed — resolves core arc with texture.',
-        '4': 'Clear, emotionally satisfying close.',
-        '5': 'Big cathartic, triumphant, or neat payoff.'
-      }
+      criteria: [
+        'Open-ended, cryptic, or unresolved.',
+        'Bittersweet or lingering ambiguity.',
+        'Mixed, resolves core arc with texture.',
+        'Clear, emotionally satisfying close.',
+        'Big cathartic, triumphant, or neat payoff.'
+      ]
     },
     rewatchability: {
       type: 'score',
       instructions: 'Rate rewatchability from 1 (one-and-done experience) to 5 (rich layers, twists, or comfort worth rewatching).',
-      criteria: {
-        '1': 'Best experienced once.',
-        '2': 'Occasional revisit.',
-        '3': 'Solid second watch.',
-        '4': 'Reveals new details on rewatch.',
-        '5': 'Endlessly rewatchable classic or comfort.'
-      }
+      criteria: [
+        'Best experienced once.',
+        'Occasional revisit.',
+        'Solid second watch.',
+        'Reveals new details on rewatch.',
+        'Endlessly rewatchable classic or comfort.'
+      ]
     },
     realism: {
       type: 'score',
       instructions: 'Rate world style from 1 (grounded naturalism/realism) to 5 (heightened, stylized, surreal, or fantastical).',
-      criteria: {
-        '1': 'Raw, documentary-like realism.',
-        '2': 'Grounded with slight polish.',
-        '3': 'Balanced cinematic realism.',
-        '4': 'Noticeably stylized or elevated world.',
-        '5': 'Fully surreal, fantastical, or hyper-stylized.'
-      }
+      criteria: [
+        'Raw, documentary-like realism.',
+        'Grounded with slight polish.',
+        'Balanced cinematic realism.',
+        'Noticeably stylized or elevated world.',
+        'Fully surreal, fantastical, or hyper-stylized.'
+      ]
     },
     storyMode: {
       type: 'score',
       instructions: 'Rate storytelling engine from 1 (tightly plot-driven) to 5 (vibe, mood, and character-driven).',
-      criteria: {
-        '1': 'Pure plot mechanics and twists.',
-        '2': 'Plot-forward with character beats.',
-        '3': 'Equal plot and character.',
-        '4': 'Character-first, looser plot.',
-        '5': 'Hangout vibe, mood, and inner life.'
-      }
+      criteria: [
+        'Pure plot mechanics and twists.',
+        'Plot-forward with character beats.',
+        'Equal plot and character.',
+        'Character-first, looser plot.',
+        'Hangout vibe, mood, and inner life.'
+      ]
     },
     expression: {
       type: 'score',
       instructions: 'Rate primary storytelling medium from 1 (dialogue-heavy, witty/talky) to 5 (visual storytelling, atmosphere, spectacle).',
-      criteria: {
-        '1': 'Very talky, driven by sharp dialogue.',
-        '2': 'Leans on conversation and monologue.',
-        '3': 'Balanced script and imagery.',
-        '4': 'Strong visual grammar and framing.',
-        '5': 'Driven by pure images, sound, and silence.'
-      }
+      criteria: [
+        'Very talky, driven by sharp dialogue.',
+        'Leans on conversation and monologue.',
+        'Balanced script and imagery.',
+        'Strong visual grammar and framing.',
+        'Driven by pure images, sound, and silence.'
+      ]
     },
     chaos: {
       type: 'score',
       instructions: 'Rate tonal energy from 1 (calm, restrained, grounded) to 5 (wild, eccentric, chaotic, or unhinged).',
-      criteria: {
-        '1': 'Composed, quiet, restrained.',
-        '2': 'Controlled classic tone.',
-        '3': 'Playful flashes or mild edge.',
-        '4': 'Bold, eccentric, unpredictable.',
-        '5': 'Feral, unhinged, maximalist chaos.'
-      }
+      criteria: [
+        'Composed, quiet, restrained.',
+        'Controlled classic tone.',
+        'Playful flashes or mild edge.',
+        'Bold, eccentric, unpredictable.',
+        'Feral, unhinged, maximalist chaos.'
+      ]
     }
   };
 }
@@ -979,11 +984,12 @@ function summarizeVibeDials(answers) {
   for (const meta of Object.values(VIBE_DIAL_META)) {
     const raw = Number(answers[meta.key]?.score);
     if (!Number.isFinite(raw)) continue;
-    const clamped = Math.max(1, Math.min(5, raw));
+    // gemini-decision-1 returns expected level index on 0..4 for a 5-level criteria array → shift to 1..5
+    const oneToFive = Math.max(1, Math.min(5, raw + 1));
     const entry = {
       ...meta,
-      score: Number(clamped.toFixed(2)),
-      pct: Math.round(((clamped - 1) / 4) * 100),
+      score: Number(oneToFive.toFixed(2)),
+      pct: Math.round(((oneToFive - 1) / 4) * 100),
       confidence: Number(Number(answers[meta.key]?.confidence ?? 0).toFixed(2))
     };
     if (meta.group === 'watch') watch.push(entry);

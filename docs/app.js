@@ -921,34 +921,39 @@
 
     if (critScore != null && crowdScore != null) {
       const delta = Math.round(critScore - crowdScore);
+      const leftLabel = rtCrit != null ? 'Critics (RT)' : 'Critics (MC)';
+      const rightLabel = rtAud != null ? 'Audience (RT)' : 'Crowd (IMDb)';
       const basis = rtCrit != null && rtAud != null
         ? `RT ${rtCrit}% critics vs ${rtAud}% audience`
         : (rtCrit != null ? `RT ${rtCrit}% vs IMDb ${imdb}/10` : `MC ${mc} vs IMDb ${imdb}/10`);
+      const compare = { leftLabel, leftScore: critScore, leftUnit: '%', rightLabel, rightScore: crowdScore, rightUnit: '%' };
       if (lb != null && lb >= 3.85 && (imdb == null || lbPct - Math.round(imdb * 10) >= 6 || (lbCount != null && lbCount < 350000))) {
-        criticVsCrowd = { label: 'Cult Classic', tone: 'peak', delta, basis, summary: 'Cinephiles rate this notably higher than the mainstream.' };
+        criticVsCrowd = { label: 'Cult Classic', tone: 'peak', delta, basis, summary: 'Cinephiles rate this notably higher than the mainstream.', compare };
       } else if (delta >= 15) {
-        criticVsCrowd = { label: 'Critic Darling', tone: 'info', delta, basis, summary: 'Critics adore it more than casual audiences.' };
+        criticVsCrowd = { label: 'Critic Darling', tone: 'info', delta, basis, summary: 'Critics adore it more than casual audiences.', compare };
       } else if (delta <= -15) {
-        criticVsCrowd = { label: 'Crowd Pleaser', tone: 'good', delta, basis, summary: 'Audiences love it far more than critics did.' };
+        criticVsCrowd = { label: 'Crowd Pleaser', tone: 'good', delta, basis, summary: 'Audiences love it far more than critics did.', compare };
       } else if (critScore >= 80 && crowdScore >= 80) {
-        criticVsCrowd = { label: 'Universal Hit', tone: 'peak', delta, basis, summary: 'Critics and audiences strongly agree on this one.' };
+        criticVsCrowd = { label: 'Universal Hit', tone: 'peak', delta, basis, summary: 'Critics and audiences strongly agree on this one.', compare };
       } else if (Math.abs(delta) >= 10 && critScore >= 50 && crowdScore >= 50) {
-        criticVsCrowd = { label: 'Divisive', tone: 'warn', delta, basis, summary: 'Splits opinions between critics and the crowd.' };
+        criticVsCrowd = { label: 'Divisive', tone: 'warn', delta, basis, summary: 'Splits opinions between critics and the crowd.', compare };
       } else if (critScore >= 68 && crowdScore >= 68) {
-        criticVsCrowd = { label: 'Well Liked', tone: 'good', delta, basis, summary: 'Solid consensus on both sides.' };
+        criticVsCrowd = { label: 'Well Liked', tone: 'good', delta, basis, summary: 'Solid consensus on both sides.', compare };
       } else if (critScore < 55 && crowdScore < 55) {
-        criticVsCrowd = { label: 'Tough Sell', tone: 'warn', delta, basis, summary: 'Low consensus across critics and viewers.' };
+        criticVsCrowd = { label: 'Tough Sell', tone: 'warn', delta, basis, summary: 'Low consensus across critics and viewers.', compare };
       } else {
-        criticVsCrowd = { label: 'Mixed Bag', tone: 'neutral', delta, basis, summary: 'Depends heavily on your mood and taste.' };
+        criticVsCrowd = { label: 'Mixed Bag', tone: 'neutral', delta, basis, summary: 'Depends heavily on your mood and taste.', compare };
       }
     } else if (lb != null && imdb != null) {
       const delta = Math.round(lbPct - imdb * 10);
+      const compare = { leftLabel: 'Letterboxd', leftScore: lbPct, leftUnit: '%', rightLabel: 'IMDb', rightScore: Math.round(imdb * 10), rightUnit: '%' };
       criticVsCrowd = {
         label: lb >= 3.9 && delta >= 6 ? 'Cult Classic' : (lb >= 3.8 && imdb >= 7.8 ? 'Universal Hit' : 'Well Aligned'),
         tone: lb >= 3.8 ? 'peak' : 'good',
         delta,
         basis: `Letterboxd ${lb}/5 vs IMDb ${imdb}/10`,
-        summary: 'Compared across film fans and general audiences.'
+        summary: 'Compared across film fans and general audiences.',
+        compare
       };
     } else if (imdb != null) {
       criticVsCrowd = {
@@ -956,7 +961,8 @@
         tone: imdb >= 8.0 ? 'peak' : (imdb >= 7.0 ? 'good' : 'neutral'),
         delta: null,
         basis: `IMDb ${imdb}/10`,
-        summary: 'Based on IMDb audience consensus.'
+        summary: 'Based on IMDb audience consensus.',
+        compare: { leftLabel: 'IMDb', leftScore: Math.round(imdb * 10), leftUnit: '%', rightLabel: '', rightScore: null, rightUnit: '' }
       };
     }
 
@@ -986,28 +992,153 @@
     return { criticVsCrowd, pedigree: badges.slice(0, 3) };
   }
 
-  function renderDialGroupHtml(title, items = []) {
+  const VC_ICON = {
+    award: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="9" r="5"/><path d="M8.5 13.5 7 21l5-2.8L17 21l-1.5-7.5"/></svg>',
+    globe: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>',
+    star: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>',
+    spark: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M18 6l-2.5 2.5M8.5 15.5 6 18"/></svg>'
+  };
+
+  function badgeIconFor(label = '') {
+    const l = label.toLowerCase();
+    if (l.includes('award') || l.includes('festival')) return VC_ICON.award;
+    if (l.includes('global')) return VC_ICON.globe;
+    if (l.includes('hit') || l.includes('cult') || l.includes('landmark') || l.includes('certified')) return VC_ICON.star;
+    return VC_ICON.spark;
+  }
+
+  function renderTugOfWarHtml(c) {
+    if (!c?.compare || c.compare.leftScore == null) return '';
+    const cmp = c.compare;
+    if (cmp.rightScore == null) {
+      return `
+        <div class="vc-tow-card">
+          <div class="vc-tow-ends">
+            <span class="vc-tow-side"><strong>${escapeHtml(cmp.leftLabel)}</strong> <span class="vc-tow-num">${cmp.leftScore}%</span></span>
+          </div>
+          <div class="vc-tow-track"><div class="vc-tow-single" style="width:${Math.max(4, Math.min(100, cmp.leftScore))}%;"></div></div>
+          <div class="vc-tow-summary">${escapeHtml(c.summary || '')}</div>
+        </div>
+      `;
+    }
+    const total = Math.max(1, cmp.leftScore + cmp.rightScore);
+    const leftShare = Math.round((cmp.leftScore / total) * 100);
+    const rightShare = 100 - leftShare;
+    const deltaText = c.delta != null
+      ? (c.delta === 0 ? 'Dead even' : (c.delta > 0 ? `Critics +${c.delta}` : `Crowd +${Math.abs(c.delta)}`))
+      : '';
     return `
-      <div class="vc-group">
+      <div class="vc-tow-card">
+        <div class="vc-tow-ends">
+          <span class="vc-tow-side is-left"><strong>${escapeHtml(cmp.leftLabel)}</strong> <span class="vc-tow-num">${cmp.leftScore}${cmp.leftUnit || ''}</span></span>
+          ${deltaText ? `<span class="vc-tow-delta">${escapeHtml(deltaText)}</span>` : ''}
+          <span class="vc-tow-side is-right"><span class="vc-tow-num">${cmp.rightScore}${cmp.rightUnit || ''}</span> <strong>${escapeHtml(cmp.rightLabel)}</strong></span>
+        </div>
+        <div class="vc-tow-track" aria-label="Critics versus audience consensus bar">
+          <div class="vc-tow-fill-left" style="width:${leftShare}%;"></div>
+          <div class="vc-tow-fill-right" style="width:${rightShare}%;"></div>
+          <div class="vc-tow-mid" style="left:50%;" title="50 / 50 balance"></div>
+          <div class="vc-tow-pin" style="left:${leftShare}%;"></div>
+        </div>
+        <div class="vc-tow-summary">${escapeHtml(c.summary || '')}</div>
+      </div>
+    `;
+  }
+
+  function renderPillMetersHtml(title, items = []) {
+    return `
+      <div class="vc-group vc-meters-col">
         <div class="vc-group-title">${escapeHtml(title)}</div>
-        ${items.map((d) => {
-          const domLeft = d.score < 2.6;
-          const domRight = d.score > 3.4;
-          const pct = Math.max(2, Math.min(98, Number(d.pct) || 50));
-          return `
-            <div class="vc-dial">
-              <div class="vc-dial-labels">
-                <span class="vc-dial-left ${domLeft ? 'is-dom' : ''}">${escapeHtml(d.left)}</span>
-                <span class="vc-dial-right ${domRight ? 'is-dom' : ''}">${escapeHtml(d.right)}</span>
+        <div class="vc-meters-list">
+          ${items.map((d) => {
+            const level = Math.max(1, Math.min(5, Math.round(Number(d.score) || 3)));
+            const domLeft = d.score < 2.6;
+            const domRight = d.score > 3.4;
+            const pills = Array.from({ length: 5 }, (_, idx) => {
+              const filled = idx < level;
+              return `<span class="vc-seg ${filled ? 'is-on' : ''}"></span>`;
+            }).join('');
+            return `
+              <div class="vc-meter" title="${escapeHtml(d.label)}: ${d.score} / 5">
+                <div class="vc-meter-head">
+                  <span class="vc-meter-name">${escapeHtml(d.label)}</span>
+                  <span class="vc-meter-score">${Number(d.score).toFixed(1)}</span>
+                </div>
+                <div class="vc-segs">${pills}</div>
+                <div class="vc-meter-poles">
+                  <span class="${domLeft ? 'is-dom' : ''}">${escapeHtml(d.left)}</span>
+                  <span class="${domRight ? 'is-dom' : ''}">${escapeHtml(d.right)}</span>
+                </div>
               </div>
-              <div class="vc-track" title="${escapeHtml(d.label)}: ${d.score} / 5">
-                <div class="vc-track-ticks"><span></span><span></span><span></span><span></span><span></span></div>
-                <div class="vc-fill" style="width:${pct}%;"></div>
-                <div class="vc-knob" style="left:${pct}%;"></div>
-              </div>
-            </div>
-          `;
-        }).join('')}
+            `;
+          }).join('')}
+        </div>
+      </div>
+    `;
+  }
+
+  function renderTasteRadarHtml(title, items = []) {
+    if (!items.length) return '';
+    // Map up to 4 axes to Top, Right, Bottom, Left on a clean SVG diamond radar
+    const ordered = ['realism', 'storyMode', 'expression', 'chaos']
+      .map((k) => items.find((i) => i.key === k))
+      .filter(Boolean);
+    const axes = ordered.length === 4 ? ordered : items.slice(0, 4);
+    const cx = 180, cy = 128, R = 74;
+    const angles = [-Math.PI / 2, 0, Math.PI / 2, Math.PI];
+
+    const pt = (ang, r) => [cx + Math.cos(ang) * r, cy + Math.sin(ang) * r];
+    const ringPoly = (frac) => angles.map((a) => pt(a, R * frac).map((n) => n.toFixed(1)).join(',')).join(' ');
+    const dataPts = axes.map((ax, i) => {
+      const frac = 0.18 + ((Math.max(1, Math.min(5, Number(ax.score) || 3)) - 1) / 4) * 0.82;
+      return pt(angles[i], R * frac);
+    });
+    const dataPoly = dataPts.map((p) => p.map((n) => n.toFixed(1)).join(',')).join(' ');
+
+    const labelsHtml = axes.map((ax, i) => {
+      const isRightPole = ax.score >= 3;
+      const activeText = isRightPole ? ax.right : ax.left;
+      const pos = [
+        { x: cx, y: 22, anchor: 'middle' },
+        { x: cx + R + 16, y: cy + 4, anchor: 'start' },
+        { x: cx, y: cy + R + 28, anchor: 'middle' },
+        { x: cx - R - 16, y: cy + 4, anchor: 'end' }
+      ][i];
+      return `
+        <text x="${pos.x}" y="${pos.y - 7}" text-anchor="${pos.anchor}" class="vc-radar-axis">${escapeHtml(ax.label.toUpperCase())}</text>
+        <text x="${pos.x}" y="${pos.y + 9}" text-anchor="${pos.anchor}" class="vc-radar-val">${escapeHtml(activeText)} · ${Number(ax.score).toFixed(1)}</text>
+      `;
+    }).join('');
+
+    const legendRows = axes.map((ax) => {
+      const domRight = ax.score > 3.2;
+      const domLeft = ax.score < 2.8;
+      return `
+        <div class="vc-radar-chip">
+          <span class="vc-rc-name">${escapeHtml(ax.label)}</span>
+          <span class="vc-rc-poles"><em class="${domLeft ? 'is-dom' : ''}">${escapeHtml(ax.left)}</em> ↔ <em class="${domRight ? 'is-dom' : ''}">${escapeHtml(ax.right)}</em></span>
+        </div>
+      `;
+    }).join('');
+
+    return `
+      <div class="vc-group vc-radar-col">
+        <div class="vc-group-title">${escapeHtml(title)}</div>
+        <div class="vc-radar-wrap">
+          <svg viewBox="0 0 360 256" class="vc-radar-svg" role="img" aria-label="Cinema Taste diamond radar chart">
+            <polygon points="${ringPoly(1)}" class="vc-radar-ring" />
+            <polygon points="${ringPoly(0.66)}" class="vc-radar-ring vc-radar-ring-inner" />
+            <polygon points="${ringPoly(0.33)}" class="vc-radar-ring vc-radar-ring-inner" />
+            ${angles.map((a) => {
+              const [x2, y2] = pt(a, R);
+              return `<line x1="${cx}" y1="${cy}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" class="vc-radar-spoke" />`;
+            }).join('')}
+            <polygon points="${dataPoly}" class="vc-radar-shape" />
+            ${dataPts.map(([x, y]) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4.5" class="vc-radar-dot" />`).join('')}
+            ${labelsHtml}
+          </svg>
+        </div>
+        <div class="vc-radar-legend">${legendRows}</div>
       </div>
     `;
   }
@@ -1030,21 +1161,19 @@
       const parts = [];
       if (sig?.criticVsCrowd) {
         const c = sig.criticVsCrowd;
-        parts.push(`<span class="vc-badge tone-${escapeHtml(c.tone || 'neutral')}" title="${escapeHtml(c.basis || '')}">${escapeHtml(c.label)}</span>`);
+        parts.push(`<span class="vc-badge tone-${escapeHtml(c.tone || 'neutral')}" title="${escapeHtml(c.basis || '')}">${badgeIconFor(c.label)}<span>${escapeHtml(c.label)}</span></span>`);
       }
       (sig?.pedigree || []).forEach((b) => {
-        parts.push(`<span class="vc-badge tone-${escapeHtml(b.tone || 'neutral')}" title="${escapeHtml(b.reason || '')}">${escapeHtml(b.label)}</span>`);
+        parts.push(`<span class="vc-badge tone-${escapeHtml(b.tone || 'neutral')}" title="${escapeHtml(b.reason || '')}">${badgeIconFor(b.label)}<span>${escapeHtml(b.label)}</span></span>`);
       });
       badgesEl.innerHTML = parts.join('');
     }
 
     const gapEl = $('vibecheck-gap-line');
     if (gapEl) {
-      if (sig?.criticVsCrowd?.summary) {
-        const deltaStr = sig.criticVsCrowd.delta != null
-          ? ` (${sig.criticVsCrowd.delta > 0 ? '+' : ''}${sig.criticVsCrowd.delta} pts)`
-          : '';
-        gapEl.innerHTML = `<strong>${escapeHtml(sig.criticVsCrowd.basis || '')}${escapeHtml(deltaStr)}</strong><span>${escapeHtml(sig.criticVsCrowd.summary)}</span>`;
+      const towHtml = renderTugOfWarHtml(sig?.criticVsCrowd);
+      if (towHtml) {
+        gapEl.innerHTML = towHtml;
         gapEl.classList.remove('hidden');
       } else {
         gapEl.classList.add('hidden');
@@ -1055,7 +1184,7 @@
     if (subEl) {
       subEl.textContent = loading
         ? 'Scoring watch dials & cinema flavor…'
-        : (hasDials ? 'Spoiler-free cinema profile · Watch dials & flavor axes' : 'Spoiler-free consensus signals');
+        : (hasDials ? 'Spoiler-free watch profile & cinema flavor radar' : 'Spoiler-free consensus signals');
     }
 
     const dialsEl = $('vibecheck-dials');
@@ -1063,20 +1192,20 @@
     if (loading) {
       const skel = (n) => Array.from({ length: n }, () => '<div class="vc-skeleton"></div>').join('');
       dialsEl.innerHTML = `
-        <div class="vc-group"><div class="vc-group-title">Watch Dials</div>${skel(5)}</div>
-        <div class="vc-group"><div class="vc-group-title">Cinema Taste</div>${skel(4)}</div>
+        <div class="vc-group"><div class="vc-group-title">Watch Dials</div><div class="vc-meters-list">${skel(5)}</div></div>
+        <div class="vc-group"><div class="vc-group-title">Cinema Taste</div><div class="vc-skeleton-radar"></div></div>
       `;
       return;
     }
     if (hasDials) {
       dialsEl.innerHTML =
-        renderDialGroupHtml('Watch Dials', dials.watch || []) +
-        renderDialGroupHtml('Cinema Taste', dials.taste || []);
+        renderPillMetersHtml('Watch Dials', dials.watch || []) +
+        renderTasteRadarHtml('Cinema Taste', dials.taste || []);
       return;
     }
     dialsEl.innerHTML = warning
       ? `<p class="vc-note">${escapeHtml(warning)}</p>`
-      : '';
+      : `<p class="vc-note">Watch dials & Cinema Taste radar are temporarily unavailable for this title.</p>`;
   }
 
   async function fetchVibeCheck(t) {
@@ -1218,11 +1347,11 @@
           `;
         }).join('');
         return `
-          <div class="pm-season-group">
+          <div class="pm-season-group" style="flex: ${eps.length} 1 0%;">
             <div class="pm-season-bars">${barHtml}</div>
             <div class="pm-season-foot">
-              <span>S${sNum}</span>
-              <span>${sAvg != null ? sAvg.toFixed(1) : '—'}</span>
+              <span class="pm-season-tag">S${sNum}</span>
+              <span class="pm-season-avg">${sAvg != null ? sAvg.toFixed(1) : '—'}</span>
             </div>
           </div>
         `;
