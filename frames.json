@@ -1,7 +1,374 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-24T16:07:13.181Z",
+  "updatedAt": "2026-12-24T16:53:59.446Z",
   "items": [
+    {
+      "id": "fa_1798131239135_d5c34b",
+      "createdAt": "2026-12-24T16:53:59.135Z",
+      "imdbId": null,
+      "title": "Bodkin",
+      "year": "2024",
+      "type": "series",
+      "thumbnail": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/4gHYSUNDX1BST0ZJTEUAAQEAAAHIAAAAAAQwAABtbnRyUkdCIFhZWiAH4AABAAEAAAAAAABhY3NwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAA9tYAAQAAAADTLQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlkZXNjAAAA8AAAACRyWFlaAAABFAAAABRnWFlaAAABKAAAABRiWFlaAAABPAAAABR3dHB0AAABUAAAABRyVFJDAAABZAAAAChnVFJDAAABZAAAAChiVFJDAAABZAAAAChjcHJ0AAABjAAAADxtbHVjAAAAAAAAAAEAAAAMZW5VUwAAAAgAAAAcAHMAUgBHAEJYWVogAAAAAAAAb6IAADj1AAADkFhZWiAAAAAAAABimQAAt4UAABjaWFlaIAAAAAAAACSgAAAPhAAAts9YWVogAAAAAAAA9tYAAQAAAADTLXBhcmEAAAAAAAQAAAACZmYAAPKnAAANWQAAE9AAAApbAAAAAAAAAABtbHVjAAAAAAAAAAEAAAAMZW5VUwAAACAAAAAcAEcAbwBvAGcAbABlACAASQBuAGMALgAgADIAMAAxADb/2wBDAAkGBwgHBgkIBwgKCgkLDRYPDQwMDRsUFRAWIB0iIiAdHx8kKDQsJCYxJx8fLT0tMTU3Ojo6Iys/RD84QzQ5Ojf/2wBDAQoKCg0MDRoPDxo3JR8lNzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzf/wAARCADsAaQDASIAAhEBAxEB/8QAGwAAAgMBAQEAAAAAAAAAAAAAAAMCBAUBBgf/xABIEAACAQIEAgUJBgMHAwMFAQABAhEAAwQSITEFQRMiUWFxBhQVMoGRodHwI0JTkrHBFuHxM1JVYnKClCU0QyRzslRjg6LC0v/EABgBAQEBAQEAAAAAAAAAAAAAAAABAgME/8QAIBEBAQEAAwEBAAMBAQAAAAAAAAERAiExEkEDQlFhE//aAAwDAQACEQMRAD8A+G0UVt+TPCMJxU45sXj7OGOFw5upauC5N08z1EY5VEs0CYHIS6hiUVa4hhbOEvLbsY/DY1SuY3MOtwKDJ066KZ9ka716PA+VWDteT+D4TjMC19MPmKktmVLma4VuZGJRozjq5QWywWKnLQeSor3WB8tOD4NGtJwFBhnxJu3MOAgDLmvwC0S3UvIsHQdH/mIrK4z5QcP4lw5rHo1RiejsquJyqGBt27NsbahYS51Zjrj+6KDzVFFFAUUUUBRRRQFFFFAUUUUBRRRQFFFFAUUUUBRRRQFFFFAUUUUBRRRQFFFFAUUUUBRW5wfgbY/CrcuYfFA3LipZdFY9ICSCygIQwUgzLL2UvhXBLXEsKlz0pgsJee+1rLi7q21AChpJnMJ11yx1YmSBQY9Fa+F4BdxPEfMRjcCtwIWa504e2oABPWWZAB1IkCCTABIzrdlLlnML9tbmaOjaRp2ztQJop2Lseb3sgu27giQ1tgwj2c+6o4cK2ItK9t7ilwClswzCdgYME+B8KBdFaGN4f5lh8z3LF92eA+HxCuqRMqwA3MqQZiJGpBC37vk5ajGXMLxvhd2zhmVQXxAtveMDMUQ6kKZ1MTGkzFBgUVr+h7S8Kv4y7xLCdMlq1ct4e3cRmYOzAg9YEMAoJADEZhMaxo3PJTCjjlvAp5RcKbCPbFw4030CrEZlIzetroJ17RrlDy9Fb1jycTEcITG2+M8LS9ndWwt7EojgDYjXWTO8cjqDIwaAoq/wrhy4+3jne8bXmuH6UdUHMTcRACSRlEuCTyA2pvk/wzC8Vxb2cZxOxw5FVWF2+OqxNxFI33hif9usCSAy6K3Lnk8tjiOGwt/i/C2tXbwtvfw+JW4tpCUBc6jTr7TPVY6ATTm8lGGKuWPTXB1KsuRrmLCB0aIcTygzG8AwDpIedorZxHARY4VexvpXhr3LN0o2HTEqzsJUBkAMtqWnQaLIJBFY1AUUUUBU7Vy5Zupdsu1u4hDK6GCpGxB5GrJ4XjQJNgx/qHzo9F43X7A6d4qbFyqdX04reTBW8Ktu1lQEZzmLEZw8HWIBGgA5nmSageGY0Eg2DpvqKPReNgnoDpv1h86unzVy95Q4puh6CxhsMbLOydErEKXKkwGJAjKIgCN99a7e8oGurfReGcMtW7yKpS3YIVSuaGAJ9brHXuA2maXozGyR0B031HzoPC8aP/A0eIqbDKsYjjJv8KTh5weHRLZbomUGUzMGOpJM6Ab7TIJgha8UIwtqx5jgT0ZY9K1mXckz1jOsHb3GRNK9GYyY6BpidxUhwrHEx0B2n1ht76bDKe3GR02Fu2eGcPsnDNmUW7bdfn1iWJPvqC8VIxmGxNzBYS6bFtbZS4jMl3KoUFhO8AbQNNt6WOFY47Yc/mHzrg4XjSQBYJJMASNabDKbwri93hmJGItYfD3Li5YLqRECPukb6T289CZqX8R0wjobNvrs/wBmsbxp4CNB3mn+isbAPQHXQdYfOojhuLOaLPqmG6w0+NNhlVKK0BwTiRJAwrEgwesPnQ/BeIpObDEZRJ6w0+NNhlZ9FXfROOgHzcwdusPnUfRmMkDoDqYGo3psMqpRVz0ZjYJ6A7xuPnQeGY0AnoDpvqKbDKp0Vc9F42Y83badxQOGY0kDoGk8pFXTKp0VcHDMaRIsEjxFHovG/gHeNxU2GVToq6eFY4Bj5u0KJYyNK56LxsqPN2lhI1G1XTKp0VbHDMYQCLB103FdPC8aJ+wOm/WHzqbDKp0VbbhmMQEtYIA36w+ddHDMYYiwTOogimwyqdFXBwvGlVYWGhvV1GtHozG6/YNoYOopsMqnRV30TjpI83MjfUfOuei8bIHQGSJ9Ybe+rplU6Ktrw3GMFK2CQ22o1rno7FxPQmPEVNhlVaKtrw3GNOWyTHYw+dROAxSkhrJBHaRV1Fain3MJft6OgB7Mw1rlrC37rhLdpmcgkAb6a0CaK0l4DxR/VwjH/cvzqu3D8WrZWsODMd3voEXLty7l6W475RAzMTAqFWhw7FkE9CYG5kUejsXMdCfzCgq0VcHC8aTAsH3j51L0Tj4nzcxE+sPnQUaKujhWOO1g/mHzqPo3GRPm7fCgqUVbHDcYf/A3vFdXheNacuHYxvEUTYp0Vc9F46AfNn12oHC8cWKDDPmH3dJ91FU6KtXOH4u0YuWGU9hofh+LS50b2GD/AN0xNBVorTtcA4peXNbwhYTHrrv76KD0VwBoEyvrNpv2CuT1tf8AUaWbtthq6kM0HUb9njQtxGIm6hliG63Ps8a4vTpmmXUnbMR31NBFvUyQczd/dSTdskAtcWS8NJEdw8a4l60wdjdSDo3WACjlVNMKy0MdTrpXWJ6oOmYydeVQ6WyhYNdQEEZizeqO+oviEcuRcSY7RMdpoumOpuD1iuZjynQV3MSCNBOg7hUDetqCqOrNHUkiSO3woF211StxD1SFAIJJ7teU/Con6bAVWMmR1VAG9QYZbhVoBQQRzn6/SuW7lsZC15ZJ/vD1tdPHuoV0YEtdQy/WJYadxovpuiFOxVzGpWCAbegKkm5PL6il3Xtgsbl5Uk6ywFdxFi26ORcAjK0HkBuQeXj/ADqs3ocHv4kYktftZbbuSpjrb8+4a1pFBdRSyibrEsRuQPr40q1ctC1C3Lc3FOQhh1jzilYwX1e22Gu2wqsVJuMAqkT1dNyY2ozOksWtu31gdVJBPMARH61ViApiSNa7cuK+i3NXc5tRIqN12QtPW2AgaxRqeuxBUQIzSTP12VA9a3B3ZtI58642t1gD6qQCBz8akkfYqdNMxMz2n2bVF0O4RbrFiNQvgKLbBbn+ZUmCdQY7K5BypESXkSNKm1tFzMWBcnKTMwJ+NU3tGCGtKNBvrvQIZRmMAtrNNzDpDcJ1ynWZ1IqIS2Bam4GRmjqiYighcXMLmpiIM8jNdVcrKs7INa5AyXGzTL7RsNamdC8mIFGf3UbdsILWaYLE611cgBZtQbkGez6murDG3lIilqSbYhgevqIii7IZcXr3RuseyoIoW4hAgBI09tSd+vedmXQiZPPvrhZmugqBrbmY09lF+pXS5ZcOFYAJoIHKZ/fel2w32mc5jmjapKYW0EHVJOkfX0KmQIuMSNG199GdjiT0zESWI0Gp1p5LZyXyzkk6T3UiSHYkCQk7cqaWGa10epdY1MHvmkaqtYuC4ttkaRJ5aUu+n2d0KGMXJAHtptoIEtMxIUXBPOpYnXD3y4AJeYU6Lry+uVMTSrSkC5Mzm1PsFLEZiz6E9vb9Cl4lcQrTZkJkVjqI2pL3MVaRTeYhbvVHMk9lWRzqytpL0EichhVMAHXX5Vc4aFZrhVQsKdDzqkjm41xrYhSeqJ3E6TTkxDYa2zKhbMMoHL6+VVh6DDz0AE6gAEjtimrw9esWXMI9Xcj21keTt04i3fVm62cSD3869CBmIDqYAglTv8KlWKy4GxknowADB7uVct8PtXVzNaCwdO8Vbb7OWGZuUAfU0G4ttQWcLJjKOfgKmrijd4dYAjKZJgQKU3BrChsoysd/GmYzjeGwt0pcLBUOU5VnWARWf/EeEuXybrgW80g5WJ7vD+tWayl6GtBVyJIP3l7BUU4PbVstu4QW1gN8Kfe47gXtlLWMW2Wb1whkDnR6V4Y8XGxSC7AGxEfA1ezog8HYSqswPIzShw7ErcMXHDakOdeW0mtFOOYAq6vilMCF1308KdhsbhMSWFu+HYAs0DYeyiZGV5rjkJYYm5HYFB191Y1nFvi+M4e07m5bt51U5YJ6p+Glek4kGxWBxFu1cablolFCnMY1j2jT314vg7f9RtBtZzH4Gk7mr41eLYi/grlq2QjW9LhNvSV7JM70nD8VVrJvYu1nuFyAwMZtu7TcVY8pMI+HwuG1UlLS2rkDsG/vrEbTh1k//eufolamJW1Z4reLXmwigW2uEwx1mis/heIt2rDh7lxSbhMKY7KKvzEvKqTJmMtbJJ1J+jXBbC69Ga9w3B8NlJCAb6VxeCYYAZ0AnfSa5/Tr08R0YMZbbAjXSui3AOZLhBMxPOvbLwLC6N0Yg9nOo3ODWMsjl3006eIZVzeo/fNdyrvkevV3OGWbanqEd8Uv0baJgqZ5VPuL8vMZV5I1MRbRAzo8jbWvRpwa0zAwcum4ptzhOG+7pMCn1DHlb3RDKqW2ga71wIpMm2QO6K9I/CUGgieWkxURwmS3WMA9gFX7iYwrmS4NEukkyZIOtLyMNcjH216f0IoGYmBSMVwyxh7BeSWmFE86unUYOZxtajwNcJc6FGjxrU4bhhicW9m8I0LKR4j51tJwOyZgGe+l6JZXk3ZmXL0bQdxMz9RXLsPcLLY6MRGVSYHvJr144JaJM/pXfQGHIMs0bjWpq9PGBYj7NtDIFGT/ACPBMwDXtB5PWZgE+2lXuBIsZC2u8iYq6ZHlC0h/sWlhBOY/OoAEFT0b9UaanSvTnghkiTPKuDgzc2I9lNXI8zHVCi2+WZiedSUt1gQ8N6wneO2vU2+Bkgkt7xUm4CunX+FNTp5lHtFsz2WkCB120HZvUbr2zlCWCFXUCTA+NeoXyfBH9oYnspdzgeUGbhCiZOm1NOnmDdkOOi0cy4k6/GmHEvn6ToybhWGPM16VfJsFQTfOo0rg8myohLh9oobHmTeJCDoiMnqwTp8aBeIVgEfrGT1m1Pvr0reT10bOCPCofw/fnVk91F2PPHEOXZyj5mEE5m1+NAxDARkaIiMzfOvQngF7kyVH+H8TOykRQ2MNcU4kjpATuc7Se7euPi3LSQ5I2OZtPDXStluB4hRJVQO2o+h8RmgW576GxkjGXBEB9NYzNE9sTQcdcIAbOQDOrMZ8e321qtwy4m9ox29tUrti6p/7cxy1ofUFvFXLlpiAxDGHM6+zsqFzHHEuocF49WRtpEgbT31FreIClehIBrtmzcDHNbgERqaM2xo2gAuaVJIP18aZatlmZQQx9bL3x49+9KsWZUFiCRuas2FIytEQeX3v0+hRzXeAW3VbsCAcuw2Py3+t9205ZFIg5hz7efjWVwNT0VwMBmVwcp5TWk2dlVrWo0jMkyOdRYZcJLALldYOeCZHt+uVcCyxkAkc+XxqbeqSCNhv9aUrFutnDX7pJARS0Dbao08FxrEluMYu4ghA+R7YjVVMcwezsprcPW8i3rJUo4BAIM7ST2bzWK/SNcM5izE+Jr2vDsPZt4cAtntgsA2xgEiZPKBXS9Rj1548PyNqAPZQ2A6oIUEeEV6C7hQ11WUhlfVSOY8OVKuG1ayJcIljAEU3WcefuYIrqVAitzybAs2L9xyYGh7+74117C3C1skgsOqR205hbw2FFq3ESZIMz2VZ2ncrQwd0Ni7Fy4dWJM95EV5JFt2fKK8qCFS5dCBRpENpXobbm3ZtXV3UBh4jWvPuGHlJfLIUJuXCFMaAgkbabU5Rvi1eI4nzryX6dixuPbQMWHrEMJ+NeXJPmlsToLjaexa9HirYvcCs2V6rCyjbbjQmsscHxT2kNi0XGvMTyqQqjh0VkJbN63JZorXw3DriWEFxQW1Jhhpr40Vv6jOPWBrjMJEaCYpiMwY6QIIBHZXVUgMTIB51FMzvmNvLJkgGNK8nbvsL6VyRlaJOsctKYt0tdYMJAGpiBzNdZArmCNTmAnauNIAAGbWCQOe3KnZ0UVnNC6ePKo9GAxYnQ9g1p5ACwQE3312qNoMTOx3UheX1FPk1xRlnMQQIGlcuKozMSoHfy8asgZZEA8utuda4pHVhl0iJ5bUw1kcUwvSYZ8Q2nRocogRNeTOOvhs1uVHia9zxlV8zuqFYApII1BrwpJjTq77V24eOPP05OI313Yd/Wn9TUlxbYq+vnAXx091JKN/f+AqBU5gJBkcxW8YnI67e81xJNovt91spFTXiuJXVHvT/AO6aqlDPL3UC2Y2T8tMPpa9K42QTdvz/AO6abb4zjZg3LsHnnqh0ehJS3p3VYw9tS6gqBqJPtphK+g2GcWQMoLqInfbvHOl3Ll4WGZVC6Sp3/bwpiiNSrMYGaB2VG85NgkM4B/y7Dvrk7vG3vKrHdIwFrDr4IfnUT5U41om3ZkbHKZ/WrGE4dhbuFa5dtguSxLSe0x8KrNw6x6Na/BzKuncfdW+mezl8q8cEVRaswBE5Tr8aXc8o8XcKsUtqytmDKCD+tZdnD3LoBRGbwFMbDOqywgd9MNrUHlTjZkraO+hX+dTbyrxT+th8Of8Aa3zrNucNxFqxbv3Ei1c9VpGtK6IAxOtMhrVPlTjC0mzYPYMp0+NT/izGgz0Nj2qfnWR0U7GuGzTIa2D5XY38Gx+U/OonyrxxJIW0PBf51krYZyFUEk8hT/RWKO1o7dop0bV/+LcWGnoMPP8AoPzrlzytxbDW1ZB7QG+dY1/DmzcNu7CuNxNIdNYUgmmRNbg8o8XiHCEJqMugPzr1Ns3BdPSGR3nf6JrwmBsN51Y0++Nq+gI+hhdj1zI3jcd1TlFlSCk5TdKkM0bHXsqjixZjKoBUjqEbRWjbf7PrrDDSRr76rYtka2QsyDuBWasZDhrikrbABaBEGkX0csLfRkAGJita9bLCLg0kxrH9OylXEADAdGEmCBvGlWJVC0rKCVYZo1JBEDx9tMYBR1SC5HPl21NVZ2BC5QNSZn3Rv40BR1gpAy6iG09tVGhwombjMCpYrOup0mtFbmY6MvV02J1+iKzuGZ2t3IygaQM07c5q6LeVmNnqM+uo5nXSo0eXJZQDyBMaxPb3VC/bXE2Gtvmh1yEgQYOmmnhSAXdCbjFSNQV+H7e6nlshEqY50Hisdw1cBjLGa6txHBKuRlJPMRPf8a1Uv4fEp0Vu2Qtr1zGhA28ZP7mKPKO30+LwmY6gtrEaytZVu4bV+7cYy0qGEeNbzeOue5zxqecG2l28bjKCY05gDQeG/vrFvNfuFcTfCgZiJVdiIJjs3q5jXQ3rNq2xYOVGUbanWruOvCxwi4jorLblUb/MTJ//AK17hU49NXtncGxL3GxT3JLSAD2RP8qfJWyezNPv1+dZ/AtLeIB1Ohq+OvYMc0BHsrqw0FGXD2hGyiqK8HuLiRxDp84MllZY1OkTrt+1aN1YUCNqnZIOAvZmllY+4wfnWOfjXH0lMN5vhrSF1L27YgqZBIGsabb/AApRa7aL5GOZm0Dc5/b5U2309rEgurFPuxrG29JxuKH3RJaCT+o0rnG2Xjb91bw+zVuqNS2v60UrF9a4CzKCRz05nuorrJ05/T26ETqCTop+HL3/AM65p0hDaCTOv12CmRl1InK2gjQdlQZkRTljKesGZvf9RXB0Quhi2cEwdYHMd3vqYkggaEzqpJ2/rUFLXUJQ9UbQd+6p2XYtrJgmJXWN6YqJUAlpXMSeeoHbRh7q3ATm20Pt7KjmLB2BOh11j9q5h70qBDz2Bd/ZNWpD8xKw4UwNCDInw9tRw5LOxcHMBosiAPn7KYRBOfMO4HUd4mo2ekNtgwZSG3Zu/T9qziqvGCi8PvuCTlUkHLA+v514U7ARyr2XGpPDrx0gWzprrtXjt/dXbh44/wAlSqJHWHgakN67FbcHI2oAqQH6Vxdj4moajEzVjhwzY6yuurqNOetKC6Me/wDarHDVK8QwrMDlN1P/AJUrUnb3duXJgTDET3/XdU2sZZdYKRA7I5VG0FLF3IJgwp2/TausSqNOhjc61xep4MX8Qbrqbz6E6TTVuXvxWPiTUmwwOKumI6x/WrSYfurSap/bE9W849371xlvsNb7HnBVflWmMMOyujCjsqYus0G+VhrgI7MtAVh/d91afmq9lHmo7KGs0BtfVmOyosGywANd5ArT81HZXDhh2UGcuZBpIPaulQdrhbrHN2E7j21qebDspbYUHlQZrnpHzPbV22zNqa6rFDCWraT2LV/zVYqNvCkglhzoFYK/f85t2/syruAZSTr416mxavi5NxyEgQCJjSsPDYULirLRs4NehvXFs22K5oCzAaaIWvXuZTMNzPrD4zzqN4QYGUKQACGnNr9CoWD0ttWdRnMgxJ2MyK5cDuApPq+rBBn4d/tqK5iiRPSXcpM7Dn21UuhQ0sAOSsRoT4U9lXMWJUvGxkgCND9f1rXWyiWaCTlGvrDXetIXlMZm1GpykDXaoqpZXe3Da7D41Nc7O5lhEZQSY2+HP30AMZYBSYJA+ftoi1wclemV2gsR3bmr4c9JlaHBGmgiZ2NVeHCWusY1gD41Ya2VKBXIWOZieyo05IsrEKttYGbUeEc96lfS3cUq5ljpmiImm9Vw2UltJAjQ9njSGlLZbcjWD8qDG4qiricOQZHRtqe4j+dY5UDpV5iAfjWvxNiMdZgdZbckHQ7/AMu2sexcNy1cBB0IkkzJM1v+rH9k3Dq6XbVsOy668qseUxKYTCYfrKxVrjpPM/0IqFlstt27F/Y1k4/HX8a4uYl87hco6oED2U4rVngpH2+v3J+NaGAU3cPaHarD3E/Ks3g3r3h/9v8AetDhbMcKsDVWbfxmujDXvgxFVg5i4AYncdtY929jGxWW7cu+vDdaB7q0MGzKtwsWJymJM1nl41PWziOtcZE0eToJMzzj3VQvJbAyjMWAmNBMc6sYs+b2iWY+rKiJnlHhVaWuKl5lglYzaETI5e6uUarIxVu7du5rdxwoAGgNFNvsVukZ3nnlEiffRXWZjOvW3PVOXQnkT2+FAWTBBMgTBgaf1ozNGVT1jtpEfX13h0MA6Dl7h9GuLYzZmAmNSIAH121CQisPXkwYgmY9nd7qkANYzOw1Obl21C5mywJga5oP6UEFus7NC6rOknu51JAxM5hlAiZ0PYPdVcmJi0sqPujamYe6zGCGDdi8+/67KtRYt3Wb1oICwWXSY3PdTCyKpIgLykft+9KUksAoALDUAbVIp1euRJ5RtOv61FUOOP8A9NvhwQYIAzaADurxi7+yvWccZPRtxbcEA9s8idK8ovrHwFdOHjh/L6kvrHwFTNRG/sqRrTk4uw8KB+9dX1V8KDofbQcYZbhAIg8vZVvhfW4nhAzQBcSJH+akQgXMT1gdqbgRPEcKDsbif/Ko3vj3QGUKqabE9w9lMc9V8yEKBqZ9bt8ajbUhYXKSogdnvFF9itlzGU5TECuT0vNKga6+n3j+tW7duk20LM0ErL7iNp1rctcOtZAwvu3+oj9hWkZ6WqYLYqeLstZ1RyNRvBHuiqlriCQc6sZ1ERoKiLQtCudFrtUFx9kkgq4Ps1qzadbqh0BAPbvRSehFQezOw1q4SJokUVRWwZIIrj24G3jVJ+Pq2K6LCYR742BBgse4Qa1MJfTGWQ+Q23kqyHdSNxQVRhlV2OpJ7RUltd1W7y9Xq+6kqe2gSFCuG7Nau2wHts625IMHre/5VUcakaQQa0XVSSFhdCQfb2fXtpUKSRq0ENBGXQkHlrVe4gIhSoHOeZ98U5bojOvVE7lYntP130m5cDCFhTJB20In3VItLvPBBdVUgwGB/T51WxGSAYyw2mb3VYZltrOUQORG3tnuqvfRWVYAKjQL+/fqBWkKVwSZOoadROpH8qlkzQM5gnY/GOylW1ZQHAhYkKNyPjTlyNbNsDrRBExMzpSo0OFoFW46RlYjWYiBt8TVkFmugnSR6pGx19w0+NU+EfZWGUgBlaB2dnf2fpVps4cPJCjUidTtH6bVFOUgkqWkqI2O9LvCX6yiIkHKNPnUDdYW1ITSYMzPj7xVbE4pLaxdjMTMdoHxoMvjMLxBSjBl6DQgz941QtANau3CIZ2BKnw3Hxp3E73TYwXLCggWwpEROppGGctaZCZYHUzI3Nb/AKs/2SOmHu/6T+hrBZS3VUazW63/AG93vH7Gsqys3GPYKvDxOVW+Dr18QexAPjVvg9wZmQ89RVbhOgxR7FH71HBMUuBl3DVuovv0ue6b6qHDkrrMry1q1YUaFdQRS7v2ozgRIqWFhWIYE9UwAY1is8vGp6tXftbAD9ZtMrSNs2g57j65V17aFMkBCsL1SdOc8vr3Uk3lNovkUsu4B3Pd76gdGa4CQWIBEGJ05/07K5RqqGId0uEdCtwciCFoqF83i/VmP8sRRWmXrn6+mn94ciO/SuMxzZBHZrXFabuYE5AdSo0PsPs+NTzDPI1ZRy7Kw25ddQqwoOWdYB7vnUVYKmkidNN+/SuG30gbMp17ettqP1rrghcykwdNABBPjVCMwIdGYlQYJHPb50231VBMGNNRtNVyzG26gLngEROh0qeCdSgOkKIBJjvoLa3T0QdjqdztXVlnOeIBBE7D20KwAGUCDswED6mpkSuZobbMytt2bCoMfyj14ezAky2h30ivJrufCvWeUxZcCQdFkAGNa8oARqdmE/E104+OH8iX3T4VI1E+qY7Kl2VpyAG3ZQdx40feHhQdx3Gg6dvbVnAT6RwYB/8AKkaf5q4uAxFyOjVTOw6RZ901PBWynFMMtyJF1c3vqa3ONl7e1uXQpOXKYI2PdUMTdUWLoRSOoTB7Kzr/ABPMDBZAdgpEn3VUfHW3ksLkERBGgrk9JaYhApIYSDrrzr09mL+DS6jFSyAhhvt/OvGvh8BOYNekk6BwB8a0MJ5QW8Hhlw6dbIIBc790iqmH8UF7D2vtsQ103HCLmAH6VSy3AkBdCdTPKoY/ieHxzWzdZwbbZwqQBI23qPpCyFAF4KByyg/pUu/jUz9NBYMxKEchrVnAY62FNtrgVgYAbQnXv51Ws3xe1t4i1voMmp+NL9HWgxuG6Q3aDlFJ/wBLJ+N3plMdtLxa3L2BxC2lzM1pwAOZIrOtZVmMSWb2ae+mNibloSt+5O4Aj5VUxS8msM9uy+KVwLz9VA20aTWnaxnm2Jvm4mcEzmt6bdx5/KvNenr1hOiSwFcaNJ0J8IrbsYdeK4cFwbdy0CWFoBZnXQR46d9LL61szGh6QRhmW1cg+HzpLYtZgW7mu8gfOsonCYe8yHHYiV0gkfuJqXnuEAynGXD2HT5VnKnS4+OCuqMsFzl1PMnatm8ekOcxAGw1JHfXlje4ezBmxLuyHMJA391bVjHHEWyxV1UGASSszHt/rWkqwHI6TRTGux1PaJO2nwpC2ypds+csc2nVju/l3UwlXZlAGct90a6Um5mtssHVTqsSAfCf0pESJZmXKxcwNBGlVbxRSWRMp7z9fpVh/vLMsdRmOsCq1xVUbCGAEZYIHhVQq22YEgRr1STGw/am283m5MaEgMQfgPrlShNwglVgGC3Z2/vUb+OwRfMt7MFOiZD8qDS4Ixy3ImDdIEjaK0CvXeWhdI5nv3+tqz+F3FFjNaJZGeZPIRNW0dCXJM5jBIG9RS3BN4qQGQrHZP1+1YXGbzC4u6kAg9bfXT51vXLa3riurnQZgBpm17Kz7uFGIDFpKdhnl3e2rC9vOtedoHSRHfTsKxKXASSBEd29aB4YiMcygydBEUs4TzS2Rrq0aiO+rb0zOOVWu6YS4e6sZLpW4ABodDW3jOrg7hHZWLhLQvY2zaOzOFPtrXDw5Rf4aQFxPaQv71zDjrsK7ZQWuI3bDSJkAdw1/QfGiwQeI+bKrZiSJ9k1r/rLRtuAo79u+rCIQSxJUBSZB12qr5s9pwxIZwRCkaCatXRcVwTAGVswHLSufLl/jciRsgMWRhlkFWbTXaPr40rEWeuDOy5coUwSPf8ArTLl6+uKtgkdG0zOlcxrKlk3GUZYMsuuvz2rMWsa4WRogn/SVA+IoqKYVby9I0qWJMLyorQ9qSykEBiCIkamKM8brBEgSNIpRY2/WnMu5XceNTQEqS5MRu2p17/GsDocW0J0JnQ6Aj30tzmVmygk6RyOnurD45icXgGQ4fEuouEnLoYHLl31lekMa4697N4qPlVS8o9Q9yLZZ5UeE698b1HCmLr6dVjJGvsEeFeW84xPK4Vn+7A/St8KMNxDqHMCoy52JA0BmhOTZtsA6gEBdwImPb4U0FnRS3WHKF5j67qqLeBKgkMSdCGP6fU1YD3CWlhMfd5fGo0xPKK4ThSjKAQwiPjXn2IyovNRB95P716HymyiwqqmQjdSIjUV53SDI3JPxrpx8cf5HeR8K7XI5V0etWnFLdx4V0CSOUmo/eHhTJBVNBpvQcuaOejYwDoQafwpZ4lYE/fBpAUtJHbV3hS/9Yw4zAyCQDpyJqXx047at4nhIvMzqrSTtrvXLXBCVIGmuuukV6XDW0QWyFnQfUUOq3OposzOtc9d3nR5Po4BzSeZB3NW7Hk9hlQG5JJ7Sa17YyEGQYY7H62mo3LqgSABpud/d2VNVl+jMJaMdADH3isiuNwjCXZRLIGsAxHPt99Ozlri5s8TMknWf6VaUMXE6E65D1Zg8+/X20GTc4BYCnIpBid6qrwfMulxtdgDMV6G7dYjIFAVRqu+tQUK7ZghBnVidz9f051dTHmX4Stu2zNeaE3E7mm27jXAJPaCK1eJrlsXBa5QTmGm/wA68/0l1Lh6IKANTudaqxn8Xt9HjGI++ob9v2r0PDccmHxS9I4W0/3jJCnkY74A9tYPG7gudA4BViCCD7PnS+kN5LRC6BAvtH9K1+J49Jfs8NxmLu3bZzrocxWM09gpg4dhcxItWh2ZlEVi8Kvk3VtjbuPL6FehR1uCSVkqIB2Op18azUdtYe2FPQpabKBIUainrltl9ApgQpggGoootmYkrzgA0Iwa6xCKYJOvt0qKgXa5GVSTm3uH9uXxoIuEK6gDciW1+taaGzXGLOIz6GAdNt6iMo1VII3nWTprI8KoiLSrBHV11gE6frVc2woEaw07HWrF5X6MGTIkk7mNdP5VUuXSDB0tkaEDcaQPhRD7RQPMKQOU79vsryWNvFb9xSugYjSvR4zEqtoy+VFiCxB1227f2rzeL+0uMZBU6zSS6tsx6byRctwy4zElReMD2D51rwWuOHVZLETptWR5HrHDLuWCReOWTzyj3VpuCW6KMxZlJPad/lS+kPtgG2y5RtsTv2/ClhTkydple6p2ybYZYMpoBO9QJKNK29CZYk7cvDb9KgrlFCtCrIM6iY9ntqnxBGCDQxm0JETvWlftsR2E9mp7gPdzqS4ay9khlBzCcp7f1oPLYwMcDdJUgE9UkaHUVm8KH/VML/7q/rXqeMYZLnDcuGVFVAxCTqZMx8DXneD4d/SljMjAIc56vZr+sVvj4zVnjVw4PjHnGWSyZgpO0qRrHvqjw3Es/F7N5xLM2WB3iBFbflHZW5ghdaQ1tuqdIMnUfXYa85gQfPLGUwekWD2a1qdwvT1d24Omd0nqaEr49ntFQu3FN24kEDJp2HT4UOrKxJY7ajtAn6+oqu2XztsoVN9ApA+vlXKtRNGa1bUXmYwM3WEwP6ntrMxd69iUaGXoy2gmZ8KdjLwTDBC0MxkaR2T+h+tKnh/N3GiNm03GwqoIFkKjtBAHPeiu/wBozG2hKgwDFFBvK7dEXANuG1IXfX699SfsPXMTO0HWouSEKq7FNxG891Qw2c3FzCDp47f0qKzuJWTi+IKOid0Gh3iY/pQ3C0C9Ww2pgZZMUJdd78i64DlmAJkASYEeFRxBB0MDXmN/hSMzFe9gbo0TD3dPvZDrVrFvmxSOQZyjQ6awBFZzXMskamr2JVVWwJC/YoZA02BmpUmerthxaY58yzuAYgfUVo51GWQByy8/r63rGS8pZIKqY3aSCI0mr1i4TlZmA0nLG5/kKropeUbKLKJbMgTpPaRWAZnbSa2ePMrBMhOU6CeWorOa0oIgynKtS45c5pagnNOhFdFts23IfvVjo5vsYheZp9lZZiRHVAj69tX6YnBQyktoDTMPaJKlgcs7xWmuGALE+vG551yyigKBGqgwdOyp9L/5UjC2ASSRtP6mpYIAcdQESBI0/wBBp9oBDcmczMSO7U0jCacZR2ggmR+SprWZj1lhw6xkUQIELU7uo0IgSCDpI7PfVfCoQstz1zcjz76Hu6ZAg1UEmI2+prLqc9xjk3BOw0Omvw/lVS5cugoltQFOhgjTb4/XdUsxkqEyzIQ78p5Hx3qq97KxyS2kaGB4fGgHuNJLhgAs6sDrz9lMW64tqpIYydAR+n1vVcyTLNJIgsDv8/rajpcyBZWSAFMmNKotSYQRlJkgLoJn+YqIuBQqljMySBM+OlVsyHRiJhRHj3VK5iOiVghBMnckH470QriGZ8I6Zusw32jX699Yi9Ghi5cFtxoSzHfwNamIfLDZhnIIZhtH8qysdi/NnC2VyXGElioJjYD4VYaVxjBYwWkuXbB6MSVuqNCO/srOwd3o7nRvOUn8prWw/lLes2uhvp0wiASf17ay2uJLMgiSTFam/pc/GvgktWmDqjLeLAZp2JrWs5xlLXpzT1QvwrC4ddFxdQDlMCtm0wAOWc397aR31Ki5bYdZWcZJLGSAO7676AyXFzKCQDqkDefmBSkZXBZpJ2E6nw7f691SRwwAViGWZk7xvy7aipkJaZWgAzI17hXZBYCJnUk6zUf7TVeZ6pESdddx8akwCksZIOnb20C3ObM0EndRI0M92tUsTjbWFILtDHUoo7RU+K4vD4bAObdw9O7BSqt6nP68a8q+JLOSBJ3mtcZrPLYs4zFXMXczGEtjZRsKq3roJqPSBs2dmBjSBMnv1+dIJk1pmT/XtfI1lPDbufbpSYjeAtaas1u4bbFd+XjoayvJHThdyDBF1j4dVfnWncvZUnWZ2gEr2Ecq5310nh2YFclthBkSRMRp+29KY9csSAGiRMA85msrHYh0dsjJqBmzNA2+O9UlxLxIxOHUdwJ//qg9Bb4lh3VVzEKuh01I989nKk3+LYZFdVc5iIEKdPf/AFrCXEHMP/Vc/wDx2p+dIxXXvMWgkAf2qQT7Ipg17fE7Q0cZl7R9D6mraNatEqqqC2oCmJjtNeWnI2gtr2kaftWmuI1BbNKroZAkUQ/iiNisEyqwlIbUaEjTeKx8NgXVw93MuXUAD961GvAPmbVSdZ56DY0prhzQzNEyANt94+vhWpaLF64UYTHV0lJ328f6GqbXAt9CVALQZPurpYuRD5izdXv+FVulCXWYNE5effB+FZHcViFVujOytJEa7d/6VFr9xlm1ZcqdiQYNWb9xVaGZQY2JpQxFsKQbiwe+ilBsQfW37itFQbE2wYDfCiiPUXLoLAZzIEjrE/pvXbN4kFgwEJK66TyGvjVS6zI4RTtrC7DSaHX/ANDeUEZrgAGhnUwRr/qrK3wroLqkZjb9WP7VdKhcS84VS9kKo26ZNPj4VG6ftAH/ALhke6qbtpABk99Vnrw0YUuWZr+HAGkG5P6Vax85sMCQYtZZAgHSJqrZQaE5lLbxrVzGrm6Bw3/jWPCKH4Tb+6VJMaa93h3RV7D3mChrayZOrcvh31mqTBULqNtNz9RTlLFQGMJ2jmfHs3o05xckhWkRJAI20jakwFt59GXUGfGu8SuZradisYEacvlUcDft3VNolYVtZ586luEmpNcnEXFiQZOvhNWlEWttYmqz25vvkBgCA08oFWtrRBIAVTSnGXVhiD4wKSmwI7B+1dL6ZuR2pNh5tKxOkfGo0dskzGaf1PzpGF6vEbagrAQ6zI9U0XIZIblP6moYQZ+I2VnQBiZPca1GOXr0KXy1tpWXG51P1/Kl3CpaekJIEQuxB/pU3hBmCllOoXNM8tjvvSHtiHEBARlynb38uVRoC4xUZrmpnSBB7qz+I404ZlAWWJMksdo3GveavEOHAIfIYnXX65aV57iz9JiAHZTC/eJPzqyJVm5xW4jjLlOgJnlOsD3n62aOKtcvW7YRFzQufUkTv+tYl3KzEjo/VAmO7wrllhauW2YBshBkc61jO3GoOK3umBAABPLf+tXrd4OxyklgdIYnTQCfcfnXnbWU3V6qrrv21q2lJVi5I/yk6mpY0fdeGBJMnWQN/rSsHG3WvYh2bTL1QO4VthsqqGIaNJbTujv5e6sBwc5HOa1xSuBFRRm1du/QCl9lX3s9gOg5iqIEsBVlLFvhzhGIG1bq3cp58iMxrz2Hbo7pkTrtW3YYskAiSAYjWI7ZrNVcW7bV86krzJLc6YrEqGI0mB2mqghzDNkK8h8NKYLkdYPppqZ1+NZFl7q5WBXntliffShdLnMEjtEkbUEKdSNANwIA570pzlDXJUgSSM3IVRT49jAcElg+sTsNo7R9c686gY5iBoBJ7qdjb/T4h7kQCdKu2LKWuH3A0h7iEmdu4Vrwt1lk0b1w1zXeqy9j5JsF4XdJO1xjB8BTsRfIzBomNBGkVT8l2A4c8zpeMwOUCpXipILEEjYRtWL61+K9+4TckmyOwvuBXReAT/urI8Bp/wDKuZl6TS5ZSOTDrD41y7iARHndue5JP61RFbpfXp3bX/x2tP0NVcQZvNChtI+2XrfpV22Sygm9iG71swP/AI1QxazeYwH2/tBDbc9KBRIUgnol76uWzmXMTryO+lU8wU+siEdgk/tTkckDme2JolWlMQcxkmAJiKm8i9IAUKRvpA74pFx2ZwEJAXWBJiOf86g5IYlruVjrm1GunzoieIAyRDOTA0+vCquVWczJMft/Ku3G6pAjs2Okb60guoAyzm/vTrRWhibS3XUnfJ21X6FCdB8aliL9y0LOXUNbG47qqm9eJOUb91ItPezaBgpNFVi98mTPuooj073ChDSF2nXb6ip3ktHCJ0zraUtOZjv3fD9aT9o65kOYDQwY8a5xNXaxZwoXQRcJWOrOkanvrJSbhw+Y5cTZEgj753/21G3YtBpOLtnTkrfKqlyxkuKhkaSZI7u+uHOJCh9N4IpiNILYUaYhie0Wz7edMxnV6MsNBb2PMe8ispbbPyedYLbVe4hmazhhDCbQDAcqd6veOLbdlBFvfdsw2p9q2itmY9UE6E71nlssIXuZQIENFTt2X3yXGUtoWnaizFrE2bl9wAkKB1SfvE9/7b1TTgl61dDYfEIHnUEg1aC4t2Cv1kUQgBjSpJavMoDKqsNoahiCYTilvYYdwTM5iPraqd/hvFMQ/wBobe8iGiK0ls4nWWUEiAwfXn27U9lv5MqvHb1t/jRWRh8BxW1bZVtq42AZhVhMHxLIEOHGgHq3QB7q0BbxKoMtxZE6ZiP0+tKlde+VBzBTO4OkVFV0weJdMpt5CP7zTPuqeGwdyxjFvXBkQDLmnmT7+6phbzQ6XAVJkAmI+FReziGyw6hs0ydYH70Gk6qA7ukmMzBtZMDT3VCVNwy4yRtttzGu/vpVu5fA+0a2zA6GNqXcS65JzqGOpKpFA43VFszAGsBTrPYfjXneNhrmJVxncZAJzDtPf9TWvcN9T1nz66Sn86zeIJiLiqGRieZVdq1GayWtuqqTbeGEjrbiY7e6op1gSqNpodf51ee1eNu0Ml3qoZlO876VVs4bEAOOivakxCGtayArggFI7zFa9kuqiRmJiSCOrWe2GxLXBltXpCr9w9kVZSziwMzWup3zE1Ks8OuZgNWAB5EydP61kW7bNj3GnVLGCdPqa0biXlteoq6wSRv3agVRsqXxgVWDFhvHPekXHcY2XNGu/PaquFWSWJMDvrRv4Z1Q5yxEbtScPZZjcFtc0bmn4uK/qXwVGhOulbGH6wAYHaRG5/aq68NxPSK2Re8E1et4S4FAKgHnBqaCT0iiSQx5Db9tqmhA61x8rAnKInWeVdWwVcFhqdZB50zoGCaTB3G/86hgtkMplsqg6HTt3331peRbrNAVmbqhZ3000505MIRJA3+9M1UNvH4e+ThUsLlkqecGgzuNYCzgr6EOCGPWQHbtin4hsySoBYggzNdbhWIcO98pcuvMsSTE+ymXcHiMgKWluE9kCPfWkZlrhGKvsRbUEDdtYpSZFRrY62UzPImtd24mcIMEuHtWbbesU9ZhzkzVUYBkchbeo0NNTF/gsW8PcSJm4SB7BUsQ2W4Y0BnU/Xh8KXgnFm2bbaNBIJ5nsqF7EWSGHSg5uzWoqFzGXbc9GqHbSDvHjVW5xLEHUFVHcvzplxrdwFussx9yf1IpJw6BtDcJjYp8jVHLWOxRuqDdOpkjKNqq45jcxd1ifvHWrIAst0ihiy6Bm0Hu50nJLSqFp7iR8KIVYWbigxE1aVmFxtdzBBFcFtuVrK3KFP71JUuAkGyZbeaGGQuY8lXkNSK7bkesAI1238aiM50FshhsTXQ9yIYa/WtNMLeQsyYjeYnwpLBkGupnap3FcgaA847fZFStgwTc0HaaaYdduscNYfLJIM9m/wDKq5ux93XxrTXKLMAAgGYIkVBOjgzbQd4FRWYcQZ0YD20VrTbbU/oaKaZGuMMo0UGOYAioeaBj1rjaDn4/zNUxxfhs/wBsw/PU143w5RAvf/o3yrOVelnzC2T6x9pobh1uCAHIHINSRx3h4OmJP5G+VcXjvD4g4g/kb5Vcp0spw60QMy7A6E7U1cJbQAE5uQk7VSPHeHcsTH+xq5c45w14JvAkbE220+FTKvTRGHRTopPiKAgzHqyfCs88e4fGl8n/AGN8qiOPYAnrYi4f9hg/CmU1pZVzgMGJ8DHvqQCxJA7qzRx7hwmL5/K3yrh43w0memWTueiaf0plGoo2gHWuERpBmNZJrMPG+GEnNfYht+q3yrica4WjFhe17SrH9qZTWmLtoPktsjtGgmuDJqzlCQJjNoKzTxrhQHrqSNj0ZkfCpDjnDI/tRJ3Jtn5UymtBWtszEuoMdpj3/KpEWlMC8Qx3kk+NZnpzhYcEXAD/AHhaPypnp/h23nJ/I3yplNXrt1EQZVe43MBT8qlbs2OjmWLHUg241rO9P8O/+pP5G1+FHp3hgn/1JM/5G+VMprVS2phmBzbAA7ColFuN1kIUbTz8ayn43wt8pe8Gy7Ao2h91c9O4BT1LyCd+o3/+aZTWpfDKhFq3nbaAQBUrKqEytbKxpGh1rMHHeG6Ride9G+VKHHsIWE4lAoO2R/lTKa1rVqA7MIZjtoYqbW1IC6wDJECsv0/gACfOetHJG1+FJu8awL2yq4oKx1zZHkeGlMprYu4bD3RFxA6TMOobWuWMLhrKjo7NtTO6qBzrItcbwadV8ZnHI9G0/pUm45g82ZMYBpEG01Mo1rtv8NATuQTofrwrrL9nty7ax14/hZM4lZPPIx/autxzBMhBxkNvK2mH7UyjURDbUAkPHiKmAq3cw1kRBG9Y9vjWBU640kdhtMf2qTcdwBgjE6g/htt7qZRrXLasAI2IPtroEgQI7udZFzjmAY6Yxh3Khj9K4vHMADriiQd/syP2plOmiFdGjOMv+mIoaGgB4ZdeXhVD07w/niD+RvlSk4zw5Xb7dsp2MOf2plOmkQwMZm7wY19wrilbYkmR371RbjXDiI84Pjkb5VBeO4HNBfTtyGmU2NEG1lgAb6abVKTOh30kCs5uNcOOq4jLr/cbX4UDjfD/AP6j/wDRvlVymrzQzZii5/70amolEMyo91UfTOAC6Yog9yNr8K6ON8PMTfPtVvlTKafdsWRLOkAD7q/Ku27Fg2wFtCD/AJND31WPGOH8sR70aP0rg4zgMpm/1u5W+VMqLYwlkMSEVT4AaVI4ZWUhcwG3VMRVH0xgSf8AuYA5ZG+VHpnAkAHEH2o3yplF5rSqIyr3d3tpXm1on1VJBn1jVY8awWn2yt/+Nh+1cHF+H6/bb/5G+VMqrXQJEZBA7GmothpjqSusDOfnVX0zgwo+1n/Y1Qt8ZwmzOR35TTKmnnDIzdZBtpGlc80tLmLLpyWZgV1sda6QqTdBJYR0T6Zd+U6DfsqLY60HFkM/SkgBDbedRoIj3UymuNaS2GyKMp3Eb1TuAWiM8NpGtWvPbCoxcNOTM0WmAykxOo2kxNKXiWGshrV1mDIxWCpn2iKvYV5wo0RzA7BRU7nE8Jm0cN3lD+4oomPPVcwPCeJcRV34fw/F4pUMMbFhnCnvgaVToraNb+GPKD/AuKf8O58qP4Y8oP8AAuKf8O58qyaKDW/hjyg/wLin/DufKj+GPKD/AALin/DufKsmig1v4Y8oP8C4p/w7nyo/hjyg/wAC4p/w7nyrJooNb+GPKD/AuKf8O58qP4Y8oP8AAuKf8O58qyaKDewPkZ5TY/FJhsPwLHi48wbtg2lECdWaFHtPdWTcwWLtu1u5hb6OpIZWtkEEbgin8F4xxHgWOXHcJxT4bEqpXOsGQdwQdCPHsB5VSuO9241y4zO7kszMZJJ3JNAzzXEfgXfyGjzXEfgXfyGk0UDvNcR+Bd/IaPNcR+Bd/IaTRQO81xH4F38ho81xH4F38hpNFA7zXEfgXfyGjzXEfgXfyGk0UDvNcR+Bd/IaPNcR+Bd/IaTRQO81xH4F38ho81xH4F38hpNFA7zXEfgXfyGjzXEfgXfyGk0UDvNcR+Bd/IaPNcR+Bd/IaTRQO81xH4F38ho81xH4F38hpNFA7zXEfgXfyGjzXEfgXfyGk0UDvNcR+Bd/IaPNcR+Bd/IaTRQO81xH4F38ho81xH4F38hpNFA7zXEfgXfyGjzXEfgXfyGk0UDvNcR+Bd/IaPNcR+Bd/IaTRQO81xH4F38ho81xH4F38hpNFA7zXEfgXfyGjzXEfgXfyGk0UDvNcR+Bd/IaPNcR+Bd/IaTRQO81xH4F38ho81xH4F38hpNFBqnHcXOMs4xhcN+y5uW36EdVs5edtesSf5VE4zixvPdY4lnuXEuuxDSzKCAZ3GjHY8/Csyig0lxPE0bMlt1ItvbEWYCq4YMAIgaO3hOlU8XevYjFXr+JJN+7cZ7hIiWJk6ctaTRQFFFFAVp+S/m38S8J8/6HzTz2z0/Tx0eTOM2adIiZnSKzKKD03l/e8l73HHfyRt30wzS10t1bRYx/ZqRmUb78zAAAE1PI21hLnlBhXx/mRw9lule3jbmS1cA+6TPu38DscSigvcXu4G9etXMBhxhy1r7e1bLG0ryfUzktGXLOY+tmjSKu+T2M4XhTGN4fYxd29ntE4lmCWgyZVdcrDUMSTPIDKVOtYlFBa4nhEwOOuYa1ibWJVI+1tGVMgEiRoYJjQkaaE1s4a75LJ5NYdbtjGXOMedDzrM0KbJW6PsiNNPsyc257RNecooCiiigKKKKAooooCiiigKKKKAooooCiiigKKKKDc8mLnAhcuWOPYbpFv3Ldtb/SunmyGQ9wZd2EqQCCND7bZXyNe2q5uK23TBhcylYuYksxJYkGLYGUSAGj7szXmKKD0uJ/g44fLhRxbpVvWyGuugL2yF6QGFIUg5ssToZJOi1lP6JGJxuQ41sP0hXBzlDBJMM/aQI6oiST1hEHPooCiiigKKKKAooooCiiigKKKKAooooCiiigKKKKAooooCiiigKKKKD02W955v5PdH6Fn/xZMvQ/m85zf7s/+SvM0UUBRRRQf//Z",
+      "visual": {
+        "model": "gemini-helium",
+        "detectedTitle": "Bodkin",
+        "detectedYear": "2024",
+        "detectedType": "series",
+        "confidence": "high",
+        "sceneSummary": "Two women sit outside a weathered rural cottage, one drinking from a glass bottle while the other leans against the wall near hanging laundry.",
+        "colors": [
+          {
+            "name": "Weathered Stucco",
+            "hex": "#7D7A70",
+            "percentage": 42,
+            "role": "primary background"
+          },
+          {
+            "name": "Rusty Roof",
+            "hex": "#6E3A33",
+            "percentage": 16,
+            "role": "upper accent"
+          },
+          {
+            "name": "Mossy Door",
+            "hex": "#1B4433",
+            "percentage": 14,
+            "role": "focal accent"
+          },
+          {
+            "name": "Deep Charcoal",
+            "hex": "#1E2226",
+            "percentage": 12,
+            "role": "clothing & shadows"
+          },
+          {
+            "name": "Muted Taupe",
+            "hex": "#5E534A",
+            "percentage": 10,
+            "role": "coat & wood"
+          },
+          {
+            "name": "Slate Denim",
+            "hex": "#58626B",
+            "percentage": 6,
+            "role": "hanging laundry"
+          }
+        ],
+        "colorHarmony": {
+          "type": "Desaturated Neutral",
+          "explanation": "Muted earth tones pair with deep forest green and rusty red for a grounded, rustic palette."
+        },
+        "composition": {
+          "style": "Minimalist Tableau",
+          "techniques": [
+            "Frame within frame",
+            "Planar staging",
+            "Rule of thirds"
+          ],
+          "framing": "Wide, flat-on shot keeping both women anchored against the wall.",
+          "aspectRatioEstimate": "1.78:1 (16:9)",
+          "depthLayers": [
+            "FG: Hanging clothes",
+            "MG: Two women",
+            "BG: Rough plaster wall"
+          ],
+          "focalPoint": {
+            "x": 51,
+            "y": 56,
+            "description": "Woman sitting and drinking"
+          },
+          "note": "The recessed shelf and green door create strong geometric balance around the centered subject."
+        },
+        "lighting": {
+          "style": "Overcast Soft",
+          "mood": "Quiet Melancholic",
+          "keyDirection": "Front key",
+          "contrastRatio": "Flat (1.5:1)",
+          "colorTemperature": "Cool 5600K overcast",
+          "quality": "Soft overcast backlight",
+          "practicalSources": [
+            "Soft natural daylight",
+            "Overcast sky"
+          ],
+          "note": "Diffused, shadowless daylight preserves rich wall textures while keeping the mood subdued and natural."
+        },
+        "lensSpecs": {
+          "focalLengthEstimate": "28–35mm",
+          "apertureEstimate": "f/8.0–11",
+          "depthOfField": "Moderate depth",
+          "shotScale": "Wide Shot",
+          "cameraAngle": "Eye Level",
+          "cameraMovementCues": "Static locked-off",
+          "filmLookEstimate": "Clean digital",
+          "note": "Flat perspective and deep focus keep the entire wall and foreground props sharply rendered."
+        },
+        "triage": {
+          "isFilmFrame": {
+            "yes": true,
+            "probability": 0.597,
+            "confidence": 0.597
+          },
+          "isSpoilerRisk": {
+            "yes": false,
+            "probability": 0.164,
+            "confidence": 0.836
+          },
+          "visualComplexity": {
+            "score": 1.93,
+            "confidence": 0.434
+          },
+          "emotionalIntensity": {
+            "score": 1.38,
+            "confidence": 0.37
+          },
+          "recommendedThinking": "medium",
+          "choices": {
+            "detected_type": {
+              "key": "series",
+              "label": "series",
+              "probability": 0.966,
+              "confidence": 0.966
+            },
+            "shot_scale": {
+              "key": "wide",
+              "label": "Wide Shot",
+              "probability": 0.313,
+              "confidence": 0.313
+            },
+            "key_direction": {
+              "key": "front_flat",
+              "label": "Front key",
+              "probability": 0.192,
+              "confidence": 0.192
+            },
+            "contrast_ratio": {
+              "key": "ultra_flat_1_1",
+              "label": "Flat (1.5:1)",
+              "probability": 0.402,
+              "confidence": 0.402
+            },
+            "focal_length": {
+              "key": "wide_28_35",
+              "label": "28–35mm",
+              "probability": 0.258,
+              "confidence": 0.258
+            },
+            "aperture": {
+              "key": "deep",
+              "label": "f/8.0–11",
+              "probability": 0.273,
+              "confidence": 0.273
+            },
+            "camera_angle": {
+              "key": "eye_level",
+              "label": "Eye Level",
+              "probability": 0.705,
+              "confidence": 0.705
+            },
+            "lighting_style": {
+              "key": "overcast_diffused",
+              "label": "Overcast Soft",
+              "probability": 0.779,
+              "confidence": 0.779
+            },
+            "lighting_mood": {
+              "key": "melancholic",
+              "label": "Quiet Melancholic",
+              "probability": 0.214,
+              "confidence": 0.214
+            },
+            "lighting_quality": {
+              "key": "overcast_backlight",
+              "label": "Soft overcast backlight",
+              "probability": 0.256,
+              "confidence": 0.256
+            },
+            "color_harmony": {
+              "key": "desaturated_neutral",
+              "label": "Desaturated Neutral",
+              "probability": 0.276,
+              "confidence": 0.276
+            },
+            "composition_style": {
+              "key": "minimalist_flat",
+              "label": "Minimalist Tableau",
+              "probability": 0.519,
+              "confidence": 0.519
+            },
+            "depth_of_field": {
+              "key": "moderate",
+              "label": "Moderate depth",
+              "probability": 0.291,
+              "confidence": 0.291
+            },
+            "aspect_ratio": {
+              "key": "standard_178",
+              "label": "1.78:1 (16:9)",
+              "probability": 0.68,
+              "confidence": 0.68
+            },
+            "recommended_thinking": {
+              "key": "medium",
+              "label": "medium",
+              "probability": 0.408,
+              "confidence": 0.408
+            }
+          }
+        }
+      },
+      "narrative": {
+        "model": "gemini-helium",
+        "unverified": false,
+        "identifiedTitle": "Bodkin",
+        "identifiedYear": "2024",
+        "identifiedType": "series",
+        "episodeOrTimestamp": "S1 E2 'Who We Are' (~10:36 / 53:31)",
+        "sceneContext": "Outside a weathered Irish cottage, Dove and Emmy pause to talk during their investigation into the decades-old Bodkin disappearances. Dove keeps a guarded, cynical demeanor while Emmy tries to navigate both the case and their tense working dynamic.",
+        "spoilerText": "The team learns from a stolen file that the third missing boy, Edward, actually survived and was taken in by a nun named Sister McDonagh. Meanwhile, Reverend Mother Bernadette recognizes Dove's real name, Dubheasa Maloney, hinting at a controversial past she left behind.",
+        "narrativeSignificance": "This quiet beat highlights the contrasting personalities of the pragmatic, hardened journalist Dove and the eager researcher Emmy as the investigation deepens. It sets the stage for the trio's visit to the island convent, where personal secrets begin intersecting with the cold case.",
+        "plainEnglishTakeaway": "Early in episode 2, Dove and Emmy catch their breath outside a cottage while piecing together leads in the Bodkin disappearance mystery.",
+        "pacingLabel": "Measured & Reflective",
+        "emotionalTone": "Wry & Guarded",
+        "currentFramePositionPct": 20,
+        "characters": [
+          {
+            "name": "Dubheasa 'Dove' Maloney",
+            "actor": "Siobhán Cullen",
+            "roleInScene": "Investigative journalist drinking outside the cottage, staying sharp and skeptical.",
+            "arcNote": "Slowly becomes invested in the case despite trying to hide from her past in Ireland.",
+            "isSpoiler": false
+          },
+          {
+            "name": "Emmy Sizergh",
+            "actor": "Robyn Cara",
+            "roleInScene": "Podcast researcher leaning against the cottage wall during the conversation.",
+            "arcNote": "Proves her resourcefulness by uncovering key clues from the missing-persons file.",
+            "isSpoiler": false
+          },
+          {
+            "name": "Gilbert Power",
+            "actor": "Will Forte",
+            "roleInScene": "American true-crime podcaster and their partner in the broader episode investigation.",
+            "arcNote": "Clashes with Dove over interview methods while dealing with personal financial stress.",
+            "isSpoiler": false
+          },
+          {
+            "name": "Seán O'Shea",
+            "actor": "Chris Walley",
+            "roleInScene": "Local figure connected to the burned car mystery hanging over the episode.",
+            "arcNote": "His dismissive reaction to the incident raises more suspicion among the investigators.",
+            "isSpoiler": true
+          }
+        ],
+        "storyBeats": [
+          {
+            "label": "Aftermath of the Fire",
+            "positionPct": 8,
+            "tension": 55,
+            "description": "The trio regroups after discovering Seán's burning car and debates whether locals are trying to scare them off.",
+            "isCurrentFrame": false,
+            "isSpoiler": false
+          },
+          {
+            "label": "Cottage Pause",
+            "positionPct": 20,
+            "tension": 35,
+            "description": "Dove and Emmy step outside a weathered cottage for a candid pause as they continue chasing leads.",
+            "isCurrentFrame": true,
+            "isSpoiler": false
+          },
+          {
+            "label": "The Missing Boy Clue",
+            "positionPct": 38,
+            "tension": 58,
+            "description": "From the swiped file, Emmy discovers the third missing boy was named Edward and survived after being rescued by a nun.",
+            "isCurrentFrame": false,
+            "isSpoiler": true
+          },
+          {
+            "label": "Confrontation at the Convent",
+            "positionPct": 62,
+            "tension": 72,
+            "description": "On an island church, Reverend Mother Bernadette unsettles Dove by recognizing her real name and past notoriety.",
+            "isCurrentFrame": false,
+            "isSpoiler": true
+          },
+          {
+            "label": "Speaking to Sister McDonagh",
+            "positionPct": 84,
+            "tension": 78,
+            "description": "The trio sneaks in to question the frail, bedridden nun about Edward's survival and what really happened years ago.",
+            "isCurrentFrame": false,
+            "isSpoiler": true
+          }
+        ],
+        "tensionCurve": [
+          {
+            "positionPct": 0,
+            "tension": 48,
+            "phase": "Opening",
+            "label": "Lingering Threat"
+          },
+          {
+            "positionPct": 10,
+            "tension": 55,
+            "phase": "Setup",
+            "label": "Car Fire Fallout"
+          },
+          {
+            "positionPct": 20,
+            "tension": 35,
+            "phase": "Character Beat",
+            "label": "Cottage Pause"
+          },
+          {
+            "positionPct": 30,
+            "tension": 45,
+            "phase": "Rising Action",
+            "label": "Reviewing Files"
+          },
+          {
+            "positionPct": 40,
+            "tension": 58,
+            "phase": "Discovery",
+            "label": "Edward's Identity"
+          },
+          {
+            "positionPct": 50,
+            "tension": 52,
+            "phase": "Journey",
+            "label": "Trip to the Island"
+          },
+          {
+            "positionPct": 62,
+            "tension": 72,
+            "phase": "Tension Spike",
+            "label": "Dove Recognized"
+          },
+          {
+            "positionPct": 74,
+            "tension": 66,
+            "phase": "Infiltration",
+            "label": "Slipping Away"
+          },
+          {
+            "positionPct": 84,
+            "tension": 78,
+            "phase": "Climax",
+            "label": "Sister McDonagh"
+          },
+          {
+            "positionPct": 95,
+            "tension": 60,
+            "phase": "Resolution",
+            "label": "New Questions"
+          }
+        ],
+        "citations": [],
+        "searchQueries": []
+      }
+    },
     {
       "id": "fa_1798128298515_0215ec",
       "createdAt": "2026-12-24T16:07:12.210Z",
