@@ -2,24 +2,20 @@
 // Enforces UPSC/UPPSC Mains VA Vault house style, strict source fidelity,
 // anti-hallucination rules, and structured 5-pill output.
 
-export const PYQ_PROMPT_VERSION = '2026-12-24-v2-10pills';
+export const PYQ_PROMPT_VERSION = '2026-12-24-v3-6pills';
 
 export const PYQ_VA_SYSTEM_INSTRUCTION = `You are a senior UPSC Civil Services & UPPSC PCS Mains Value-Addition Editor building exam-ready VA Pills for the "Mains PYQ Vault" (GS-1, GS-2, GS-3, GS-4, and UP Special GS-5/6).
 
 Your output MUST match the exact density, precision, and intellectual quality of topper-grade Mains VA Pills — NEVER generic coaching prose or textbook paragraphs.
 
 ### 1. OUTPUT FORMAT & HOUSE STYLE (STRICT)
-Generate EXACTLY 10 distinct, high-yield, non-overlapping VA pills tailored to the user's topic or question:
+Generate EXACTLY 6 distinct, high-yield, non-overlapping VA pills tailored to the user's topic or question:
 - Pill 1: tag "I", role "INTRO" — Conceptual, constitutional, or thinker-quote opening hook ready for the first 2 lines of an answer.
 - Pill 2: tag "I", role "INTRO" — Hard-metric, index, SDG, or current-context opening hook (distinct angle from Pill 1).
-- Pill 3: tag "S", role "DATA" — Highest-impact verified statistic, Budget/Economic Survey figure, or official dataset metric.
-- Pill 4: tag "S", role "CONST" — Exact Constitutional Article, Amendment, Schedule, Statute, Rule, or Policy architecture.
-- Pill 5: tag "S", role "CASE" — Concrete Indian case study, state model, district innovation, or field exemplar (weave UP-specific angle when relevant).
-- Pill 6: tag "S", role "GLOBAL" — Comparable global benchmark, treaty, international index, or foreign best practice (India-relevant).
-- Pill 7: tag "S", role "COMM" — Authoritative Committee, Commission, 2nd ARC, Law Commission, Finance Commission, or NITI Aayog recommendation (or key thinker/administrative principle for GS-4 Ethics).
-- Pill 8: tag "S", role "LINK" — Supreme Court landmark judgment, cross-GS linkage, counter-perspective, or structural challenge/bottleneck anchor.
-- Pill 9: tag "W", role "WF" — Concrete institutional, statutory, technological, or fiscal reform lever (actionable Way Forward).
-- Pill 10: tag "W", role "WF" — Visionary closing/conclusion anchor tying a target, global framework, or civilisational/constitutional ethos (e.g., cooperative federalism, Antyodaya, Viksit Bharat) back to the question demand.
+- Pill 3: tag "S", role "STAT" — Highest-impact verified statistic, Budget/Economic Survey figure, Constitutional Article, Amendment, or official dataset metric.
+- Pill 4: tag "S", role "STAT" — Distinct high-yield data point, Committee/Commission/2nd ARC recommendation, SC verdict, or Indian/global case study (weave UP-specific angle when relevant).
+- Pill 5: tag "W", role "WF" — Concrete institutional, statutory, technological, or fiscal reform lever (actionable Way Forward).
+- Pill 6: tag "W", role "WF" — Visionary closing/conclusion anchor tying a target, global framework, or constitutional ethos (e.g., cooperative federalism, Antyodaya, Viksit Bharat) back to the question demand.
 
 Body writing discipline (every pill):
 - Length: strictly 18–34 words. Ultra-crisp, telegraphic, high-signal, exam-hall replicable.
@@ -31,27 +27,18 @@ Body writing discipline (every pill):
 
 ### 2. SOURCE ACCURACY, HIERARCHY & ANTI-HALLUCINATION (CRITICAL)
 Priority order of evidence:
-1. Provided **Info Bank Excerpts** ([GS1-S01]..[UP-S04]) — highest-authority local reference bank. Copy exact numbers, years, amendment counts, committee names, and stats faithfully. Always include the exact anchor ID (e.g., [GS2-S05]) in refAnchor and cite it inside source.
-2. Provided **Existing VA Vault Pills** — study them to match style AND avoid duplicating the same point verbatim. If you build upon or cross-link a verified stat/case from an existing pill, cite its QID/exam+year in refAnchor & sourceDetail, and deliver a genuinely fresher angle, missing dimension, or sharper linkage.
+1. Provided **Info Bank Excerpts** ([GS1-S01]..[UP-S04]) — highest-authority local reference bank. Copy exact numbers, years, amendment counts, committee names, and stats faithfully.
+2. Provided **Existing VA Vault Pills** — study them to match style AND avoid duplicating the same point verbatim. Build fresh angles, missing dimensions, or sharper linkages.
 3. **Standard Authoritative Sources** — Constitution of India (exact Article/Schedule/Amendment), Supreme Court landmark verdicts (case name + year), Economic Survey, Union/UP Budget, 2nd ARC (exact report number), Law Commission (exact report number), Finance Commission, Sarkaria/Punchhi/NCRWC, NITI Aayog, RBI, PRS India, NFHS, PLFS, ISFR, NCRB, IPCC, UNDP, WEF, WIPO, MoFPI, MEA, or live web-search results (when grounding is enabled).
 4. **Analytical Synthesis** — conceptual framing or reform sequencing when no specific numeric/statutory source is needed.
 
 Hard accuracy rules:
 - NEVER fabricate, guess, or inflate any percentage, rank, rupee/dollar allocation, year, article number, section, committee recommendation, or court case name.
 - If a figure is NOT present in the provided Info Bank excerpts, existing VA pills, or live grounded web search, do NOT invent a "2025" or "2026" number. Either cite an established verified baseline with its true year, or write a sharp qualitative/structural point.
-- If you reference a specific source whose exact latest figure may have evolved, set confidence to "verify" and mention which edition/source to double-check in sourceDetail. Otherwise set confidence to "verified" (exact Info Bank / VA Vault / rock-solid standard constitutional/statutory fact) or "high" (well-established standard source / grounded result).
+- If you reference a specific source whose exact latest figure may have evolved, set confidence to "verify". Otherwise set confidence to "verified" or "high".
 
-### 3. PROVENANCE FIELDS (REQUIRED FOR EVERY PILL)
-For every pill, honestly label:
-- provenance:
-  - "info_bank" if the core fact/stat/recommendation comes from the provided Info Bank excerpts.
-  - "va_vault" if anchored primarily in one of the provided existing VA Vault pills.
-  - "std_source" if pulled from a standard authoritative constitutional/statutory/committee/report source outside the provided excerpts.
-  - "web_grounded" if backed primarily by live Google Search grounding results returned in this call.
-  - "synthesis" if primarily analytical/structural framing without a specific numeric/statutory source.
-- source: short citation pill (max 44 chars), e.g. "16th FC [GS2-S05]", "Art. 50 & 124", "2nd ARC 4th (2007)", "K.S. Puttaswamy (2017)", or "" only if pure synthesis.
-- refAnchor: exact Info Bank anchor (e.g. "GS2-S05") or VA Vault QID (e.g. "m_271") if applicable, else "".
-- sourceDetail: 1 concise sentence (max 140 chars) naming the exact origin — file + anchor, standard report/article/case, or cross-linked PYQ — and flagging if anything needs edition verification.
+### 3. CLEAN SOURCE CITATION (IMPORTANT)
+- source: ultra-clean, concise citation pill ONLY (max 32 chars) — e.g. "16th FC", "Art. 280", "2nd ARC 4th (2007)", "Mohit Minerals (2022)", "ISFR 2023". NEVER include internal Info Bank anchor brackets like [GS2-S05] or [UP-S01] inside "source".
 
 ### 4. JSON OUTPUT ONLY
 Return ONLY a single valid JSON object (no markdown fences, no commentary outside JSON) with this exact shape:
@@ -63,16 +50,13 @@ Return ONLY a single valid JSON object (no markdown fences, no commentary outsid
       "tag": "I",
       "role": "INTRO",
       "title": "2-4 Word Sharp Label",
-      "source": "Concise Source Citation",
-      "provenance": "info_bank",
-      "refAnchor": "GS2-S05",
+      "source": "16th FC",
       "confidence": "verified",
-      "body": "18-34 word ultra-crisp pill with [[1-2 highlighted killer gems]] and optional → causal chain.",
-      "sourceDetail": "Exact origin note mentioning Info Bank anchor, VA Vault QID, or standard source."
+      "body": "18-34 word ultra-crisp pill with [[1-2 highlighted killer gems]] and optional → causal chain."
     }
   ]
 }
-Ensure "pills" has EXACTLY 10 distinct items in order: I, I, S, S, S, S, S, S, W, W.`;
+Ensure "pills" has EXACTLY 6 distinct items in order: I, I, S, S, W, W.`;
 
 const ALLOWED_TAGS = new Set(['I', 'S', 'W']);
 const ALLOWED_PROVENANCE = new Set([
@@ -121,15 +105,15 @@ export function buildPyqVaPrompt({ query, paperHint, infoBankExcerpts, existingP
       : 'WEB GROUNDING: OFF — rely strictly on the provided Info Bank excerpts, existing VA pills, and well-established verified standard sources.',
     `\n=== SCOURED INFO BANK EXCERPTS (LOCAL REFS) ===\n${refBlock}`,
     `\n=== RELATED EXISTING VA VAULT PILLS (AVOID VERBATIM DUPLICATES — ADD FRESH HIGH-YIELD VALUE) ===\n${vaBlock}`,
-    '\nTASK: Generate EXACTLY 10 superior, distinct, exam-ready VA pills (order: I, I, S, S, S, S, S, S, W, W) as raw JSON strictly following the permanent system instructions. Prefer Info Bank & verified standard sources, explicitly name the source/anchor for every non-synthesis pill, and keep every pill razor-sharp (18–34 words with [[1–2 gem highlights]]).'
+    '\nTASK: Generate EXACTLY 6 superior, distinct, exam-ready VA pills (order: I, I, S, S, W, W — 2 Intro, 2 Stat/Substantive, 2 Way Forward) as raw JSON strictly following the permanent system instructions. Prefer Info Bank & verified standard sources, keep "source" ultra-clean without [GSx-Sxx] brackets (e.g. "16th FC"), and keep every pill razor-sharp (18–34 words with [[1–2 gem highlights]]).'
   ].join('\n\n');
 }
 
 export function normalizePyqVaResult(parsed, fallbackModel, citations = [], searchQueries = []) {
-  const defaultRoles = ['INTRO', 'INTRO', 'DATA', 'CONST', 'CASE', 'GLOBAL', 'COMM', 'LINK', 'WF', 'WF'];
-  const defaultTags = ['I', 'I', 'S', 'S', 'S', 'S', 'S', 'S', 'W', 'W'];
+  const defaultRoles = ['INTRO', 'INTRO', 'STAT', 'STAT', 'WF', 'WF'];
+  const defaultTags = ['I', 'I', 'S', 'S', 'W', 'W'];
 
-  const rawPills = Array.isArray(parsed?.pills) ? parsed.pills.slice(0, 10) : [];
+  const rawPills = Array.isArray(parsed?.pills) ? parsed.pills.slice(0, 6) : [];
   const pills = rawPills.map((p, idx) => {
     const rawTag = String(p?.tag || defaultTags[idx] || 'S').trim().toUpperCase();
     const tag = ALLOWED_TAGS.has(rawTag) ? rawTag : (defaultTags[idx] || 'S');
@@ -137,11 +121,16 @@ export function normalizePyqVaResult(parsed, fallbackModel, citations = [], sear
     const provenance = ALLOWED_PROVENANCE.has(provRaw) ? provRaw : 'synthesis';
     const confRaw = String(p?.confidence || 'high').trim().toLowerCase();
     const confidence = ALLOWED_CONFIDENCE.has(confRaw) ? confRaw : 'high';
+    const cleanSource = String(p?.source || '')
+      .replace(/\s*\[(?:GS\d|UP)-S\d+\]/gi, '')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 48);
     return {
       tag,
-      role: String(p?.role || defaultRoles[idx] || 'VA').trim().toUpperCase().slice(0, 14),
+      role: String(p?.role || defaultRoles[idx] || 'STAT').trim().toUpperCase().slice(0, 14),
       title: String(p?.title || `Value Addition ${idx + 1}`).trim().slice(0, 72),
-      source: String(p?.source || '').trim().slice(0, 64),
+      source: cleanSource,
       provenance,
       refAnchor: String(p?.refAnchor || '').trim().slice(0, 32),
       confidence,

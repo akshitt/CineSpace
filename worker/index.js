@@ -1079,13 +1079,13 @@ export default {
           defaultThinkingLevel: 'medium',
           availableModels: AVAILABLE_MODELS,
           promptVersion: PYQ_PROMPT_VERSION,
-          pillCount: 10,
+          pillCount: 6,
           instructionRules: [
-            '10-pill toolkit: 2 Intro (I) · 6 Substantive (Data/Const/Case/Global/Comm/Link) · 2 Way Forward (W)',
+            '6-pill toolkit: 2 Intro (I) · 2 Stat (S) · 2 Way Forward (W)',
             'Model: Gemini Helium (Medium thinking)',
             'House style: 18–34 words, [[gem highlights]], causal → arrows, zero fluff or semicolons',
-            'Source priority: Local Info Bank anchors → Existing VA Vault pills → Standard authoritative sources',
-            'Zero hallucination: never invent stats/articles/years; flags evolving figures as verify'
+            'Clean yellow source pill only (e.g. 16th FC), zero anchor brackets or clutter',
+            'Source priority: Local Info Bank → Existing VA Vault pills → Standard authoritative sources'
           ]
         }, 200, cors);
       }
@@ -1120,7 +1120,7 @@ export default {
           ],
           generationConfig: {
             temperature: 0.35,
-            maxOutputTokens: 8192,
+            maxOutputTokens: 5200,
             ...(useWebSearch ? {} : { responseMimeType: 'application/json' })
           },
           ...(useWebSearch ? { tools: [{ google_search: {} }] } : {})
