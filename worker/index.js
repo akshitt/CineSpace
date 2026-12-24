@@ -22,6 +22,8 @@ import {
   PYQ_PROMPT_VERSION,
   PYQ_VA_SYSTEM_INSTRUCTION,
   buildPyqVaPrompt,
+  normalizeSinglePill,
+  parseNdjsonPills,
   normalizePyqVaResult
 } from './lib/pyq_va.js';
 
@@ -1076,18 +1078,185 @@ export default {
           service: 'pyq-vault-gemini',
           hasGeminiKey: Boolean(String(env?.GEMINI_API_KEY || '').trim()),
           defaultModel: 'gemini-helium',
-          defaultThinkingLevel: 'medium',
+          defaultThinkingLevel: 'low',
+          streaming: true,
           availableModels: AVAILABLE_MODELS,
           promptVersion: PYQ_PROMPT_VERSION,
           pillCount: 6,
           instructionRules: [
             '6-pill toolkit: 2 Intro (I) · 2 Stat (S) · 2 Way Forward (W)',
-            'Model: Gemini Helium (Medium thinking)',
-            'House style: 18–34 words, [[gem highlights]], causal → arrows, zero fluff or semicolons',
-            'Clean yellow source pill only (e.g. 16th FC), zero anchor brackets or clutter',
-            'Source priority: Local Info Bank → Existing VA Vault pills → Standard authoritative sources'
+            'Model: Gemini Helium (Low thinking · live streaming)',
+            'House style: 18–32 words, [[gem highlights]], causal → arrows, zero fluff or semicolons',
+            'Clean yellow source pill only (e.g. 16th FC), zero anchor brackets or clutter'
           ]
         }, 200, cors);
+      }
+
+      if (request.method === 'POST' && pathname === '/api/pyq/va-pills-stream') {
+        if (!checkRateLimit(request, 'gemini')) {
+          return jsonResponse({ error: 'Gemini rate limit reached. Please wait a few minutes.' }, 429, cors);
+        }
+        const body = await readJsonBody(request);
+        const query = String(body?.query || '').trim();
+        if (query.length < 2) {
+          return jsonResponse({ error: 'Enter a topic or question (at least 2 characters).' }, 400, cors);
+        }
+
+        const apiKey = String(env?.GEMINI_API_KEY || '').trim();
+        if (!apiKey) {
+          return jsonResponse({ error: 'GEMINI_API_KEY secret is not configured.' }, 500, cors);
+        }
+
+        const useWebSearch = Boolean(body?.useWebSearch);
+        const thinkingLevel = resolveThinkingLevel(body?.thinkingLevel, 'low');
+        const requestedModel = String(body?.modelOverride || 'gemini-helium').trim();
+        const safeModel = AVAILABLE_MODELS.some((m) => m.id === requestedModel)
+          ? requestedModel
+          : 'gemini-helium';
+
+        const userPrompt = buildPyqVaPrompt({
+          query,
+          paperHint: body?.paperHint,
+          infoBankExcerpts: body?.infoBankExcerpts,
+          existingPills: body?.existingPills,
+          useWebSearch
+        });
+
+        const geminiPayload = {
+          systemInstruction: { parts: [{ text: PYQ_VA_SYSTEM_INSTRUCTION }] },
+          contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
+          generationConfig: {
+            temperature: 0.3,
+            maxOutputTokens: 2400,
+            thinkingConfig: { thinkingLevel }
+          },
+          ...(useWebSearch ? { tools: [{ google_search: {} }] } : {})
+        };
+
+        const streamUrl = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(safeModel)}:streamGenerateContent?alt=sse&key=${encodeURIComponent(apiKey)}`;
+        let upstream = await fetch(streamUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(geminiPayload),
+          signal: AbortSignal.timeout(55000)
+        });
+
+        // Graceful fallback if model rejects thinkingConfig
+        if (!upstream.ok && upstream.status === 400) {
+          const errText = await upstream.text().catch(() => '');
+          if (/thinking/i.test(errText)) {
+            delete geminiPayload.generationConfig.thinkingConfig;
+            upstream = await fetch(streamUrl, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(geminiPayload),
+              signal: AbortSignal.timeout(55000)
+            });
+          } else {
+            return jsonResponse({ error: redactSecrets(errText || `Gemini error ${upstream.status}`, env) }, 502, cors);
+          }
+        }
+
+        if (!upstream.ok || !upstream.body) {
+          const errText = await upstream.text().catch(() => '');
+          return jsonResponse({ error: redactSecrets(errText || `Gemini error ${upstream.status}`, env) }, 502, cors);
+        }
+
+        const encoder = new TextEncoder();
+        const decoder = new TextDecoder();
+        const stream = new ReadableStream({
+          async start(controller) {
+            const send = (obj) => {
+              controller.enqueue(encoder.encode(JSON.stringify(obj) + '\n'));
+            };
+            const reader = upstream.body.getReader();
+            let sseBuf = '';
+            let textBuf = '';
+            let pillCount = 0;
+            let citations = [];
+            let searchQueries = [];
+
+            const flushCompleteLines = (final = false) => {
+              const lines = textBuf.split(/\r?\n/);
+              textBuf = final ? '' : (lines.pop() || '');
+              for (const rawLine of lines) {
+                const t = rawLine.trim().replace(/^```(?:json|ndjson)?/i, '').replace(/```$/, '').trim();
+                if (!t || !t.startsWith('{') || !t.endsWith('}')) continue;
+                try {
+                  const obj = JSON.parse(t);
+                  const norm = normalizeSinglePill(obj, pillCount);
+                  if (norm && pillCount < 6) {
+                    send({ type: 'pill', index: pillCount, pill: norm });
+                    pillCount += 1;
+                  }
+                } catch { /* wait for valid JSON line */ }
+              }
+            };
+
+            try {
+              while (true) {
+                const { value, done } = await reader.read();
+                if (done) break;
+                sseBuf += decoder.decode(value, { stream: true });
+                const events = sseBuf.split(/\r?\n\r?\n/);
+                sseBuf = events.pop() || '';
+                for (const ev of events) {
+                  for (const line of ev.split(/\r?\n/)) {
+                    if (!line.startsWith('data:')) continue;
+                    const dataStr = line.slice(5).trim();
+                    if (!dataStr || dataStr === '[DONE]') continue;
+                    let chunk;
+                    try { chunk = JSON.parse(dataStr); } catch { continue; }
+                    const cand = chunk?.candidates?.[0];
+                    const parts = cand?.content?.parts;
+                    if (Array.isArray(parts)) {
+                      for (const pt of parts) {
+                        if (typeof pt?.text === 'string' && !pt.thought) {
+                          textBuf += pt.text;
+                        }
+                      }
+                      flushCompleteLines(false);
+                    }
+                    if (cand?.groundingMetadata) {
+                      const c = extractCitations(cand);
+                      if (c.length) citations = c;
+                      if (Array.isArray(cand.groundingMetadata.webSearchQueries)) {
+                        searchQueries = cand.groundingMetadata.webSearchQueries.slice(0, 4);
+                      }
+                    }
+                  }
+                }
+              }
+              flushCompleteLines(true);
+              if (pillCount === 0) {
+                send({ type: 'error', error: 'Gemini did not return valid pills. Please retry.' });
+              } else {
+                send({
+                  type: 'done',
+                  model: safeModel,
+                  promptVersion: PYQ_PROMPT_VERSION,
+                  count: pillCount,
+                  citations,
+                  searchQueries,
+                  generatedAt: new Date().toISOString()
+                });
+              }
+            } catch (err) {
+              send({ type: 'error', error: redactSecrets(err?.message || 'Streaming failed', env) });
+            } finally {
+              controller.close();
+            }
+          }
+        });
+
+        return new Response(stream, {
+          status: 200,
+          headers: {
+            'Content-Type': 'application/x-ndjson; charset=utf-8',
+            'Cache-Control': 'no-store',
+            ...cors
+          }
+        });
       }
 
       if (request.method === 'POST' && pathname === '/api/pyq/va-pills') {
@@ -1101,7 +1270,7 @@ export default {
         }
 
         const useWebSearch = Boolean(body?.useWebSearch);
-        const thinkingLevel = resolveThinkingLevel(body?.thinkingLevel, 'medium');
+        const thinkingLevel = resolveThinkingLevel(body?.thinkingLevel, 'low');
         const requestedModel = String(body?.modelOverride || 'gemini-helium').trim();
         const userPrompt = buildPyqVaPrompt({
           query,
@@ -1119,17 +1288,16 @@ export default {
             { role: 'user', parts: [{ text: userPrompt }] }
           ],
           generationConfig: {
-            temperature: 0.35,
-            maxOutputTokens: 5200,
-            ...(useWebSearch ? {} : { responseMimeType: 'application/json' })
+            temperature: 0.3,
+            maxOutputTokens: 2400
           },
           ...(useWebSearch ? { tools: [{ google_search: {} }] } : {})
         };
 
         const { candidate, model } = await callGemini(env, requestedModel, geminiPayload, thinkingLevel);
         const text = extractText(candidate);
-        const parsed = extractJsonObject(text);
-        if (!parsed || !Array.isArray(parsed.pills) || !parsed.pills.length) {
+        const pills = parseNdjsonPills(text);
+        if (!pills.length) {
           return jsonResponse({
             error: 'Gemini did not return valid structured VA pills. Please retry.',
             rawPreview: text.slice(0, 320)
@@ -1138,9 +1306,9 @@ export default {
 
         const citations = extractCitations(candidate);
         const searchQueries = Array.isArray(candidate?.groundingMetadata?.webSearchQueries)
-          ? candidate.groundingMetadata.webSearchQueries.slice(0, 5)
+          ? candidate.groundingMetadata.webSearchQueries.slice(0, 4)
           : [];
-        const result = normalizePyqVaResult(parsed, model, citations, searchQueries);
+        const result = normalizePyqVaResult(pills, model, citations, searchQueries);
         return jsonResponse({ ok: true, ...result }, 200, cors);
       }
 
