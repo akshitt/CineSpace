@@ -2581,18 +2581,18 @@ html[data-theme="light"] .pm-chip.tone-info {
 
 .vc-tow-fill-left {
   height: 100%;
-  background: linear-gradient(90deg, var(--theme-primary), rgba(196, 181, 253, 0.72));
+  background: var(--theme-primary);
 }
 
 .vc-tow-fill-right {
   height: 100%;
-  background: linear-gradient(90deg, rgba(240, 182, 203, 0.72), var(--theme-secondary));
+  background: color-mix(in srgb, var(--theme-primary) 36%, transparent);
 }
 
 .vc-tow-single {
   height: 100%;
   border-radius: 999px;
-  background: linear-gradient(90deg, var(--theme-primary), var(--theme-secondary));
+  background: var(--theme-primary);
 }
 
 .vc-tow-mid {
@@ -2691,7 +2691,7 @@ html[data-theme="light"] .pm-chip.tone-info {
 }
 
 .vc-seg.is-on {
-  background: linear-gradient(90deg, var(--theme-primary), var(--theme-secondary));
+  background: var(--theme-primary);
   border-color: transparent;
 }
 
@@ -2749,7 +2749,7 @@ html[data-theme="light"] .pm-chip.tone-info {
 }
 
 .vc-radar-dot {
-  fill: var(--theme-secondary);
+  fill: var(--theme-primary);
   stroke: var(--theme-surface);
   stroke-width: 2;
 }
