@@ -38,7 +38,6 @@
     selectedSeason: 1,
     watchlist: { version: 1, updatedAt: '', items: {} },
     history: [],
-    homeWatchlistFilter: 'all',
     drawerWatchlistFilter: 'all',
     searchResults: [],
     activeDropdownIdx: -1,
@@ -417,38 +416,7 @@
     return wrap;
   }
 
-  function renderHomeWatchlist() {
-    const grid = $('home-watchlist');
-    const empty = $('home-watchlist-empty');
-    if (!grid || !empty) return;
-
-    const all = getWatchlistArray();
-    const filtered = state.homeWatchlistFilter === 'all'
-      ? all
-      : all.filter((it) => (it.type === 'series' ? 'series' : 'movie') === state.homeWatchlistFilter);
-
-    grid.innerHTML = '';
-    if (!filtered.length) {
-      empty.classList.remove('hidden');
-      empty.textContent = all.length
-        ? `No ${state.homeWatchlistFilter === 'series' ? 'series' : 'movies'} in your watchlist.`
-        : (getApiBase()
-          ? 'No titles in your watchlist yet. Search above and add films or series to keep track of them here.'
-          : 'Connect your Cloudflare Worker proxy in Settings to sync your watchlist.');
-      return;
-    }
-
-    empty.classList.add('hidden');
-    filtered.slice(0, 12).forEach((item) => {
-      grid.appendChild(
-        createPosterTile(
-          item,
-          () => selectTitle(item.type || 'movie', item.imdbId),
-          () => removeFromWatchlist(item.imdbId, item.title)
-        )
-      );
-    });
-  }
+  function renderHomeWatchlist() {}
 
   function renderWatchlistDrawer() {
     const listEl = $('watchlist-list');
@@ -1324,20 +1292,8 @@
       showFramesStage();
     });
     $('open-watchlist-btn')?.addEventListener('click', openWatchlistDrawer);
-    $('watchlist-view-all')?.addEventListener('click', openWatchlistDrawer);
     document.querySelectorAll('[data-close="watchlist"]').forEach((el) => {
       el.addEventListener('click', closeWatchlistDrawer);
-    });
-
-    // Home Watchlist filter chips
-    $('home-watchlist-filters')?.addEventListener('click', (e) => {
-      const chip = e.target.closest('[data-wl-filter]');
-      if (!chip) return;
-      state.homeWatchlistFilter = chip.dataset.wlFilter || 'all';
-      $('home-watchlist-filters').querySelectorAll('[data-wl-filter]').forEach((c) => {
-        c.classList.toggle('active', c === chip);
-      });
-      renderHomeWatchlist();
     });
 
     // Drawer Watchlist filter chips

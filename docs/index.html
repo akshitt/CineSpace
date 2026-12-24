@@ -8,6 +8,8 @@
   <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png" />
   <link rel="icon" type="image/png" sizes="16x16" href="./favicon-16.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <meta name="theme-color" content="#0d0b14" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
@@ -102,24 +104,6 @@
         <h1 class="home-title">What are you watching?</h1>
         <p class="home-sub">Explore ratings and critic reviews, save to your watchlist, download subtitles, and break down film frames.</p>
       </div>
-
-      <section id="home-watchlist-wrap" class="home-section">
-        <div class="section-head">
-          <div class="section-head-left">
-            <h2>Watchlist</h2>
-            <div id="home-watchlist-filters" class="shelf-filter-row" role="tablist" aria-label="Filter watchlist">
-              <button class="filter-chip active" data-wl-filter="all" type="button">All</button>
-              <button class="filter-chip" data-wl-filter="movie" type="button">Movies</button>
-              <button class="filter-chip" data-wl-filter="series" type="button">Series</button>
-            </div>
-          </div>
-          <button id="watchlist-view-all" class="text-link-btn" type="button">View all &rarr;</button>
-        </div>
-        <div id="home-watchlist" class="poster-grid"></div>
-        <div id="home-watchlist-empty" class="home-empty-hint hidden">
-          No titles in your watchlist yet. Search above and add films or series to keep track of them here.
-        </div>
-      </section>
 
       <section id="home-history-wrap" class="home-section hidden">
         <div class="section-head">

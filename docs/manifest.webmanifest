@@ -1,0 +1,22 @@
+{
+  "name": "CineSpace",
+  "short_name": "CineSpace",
+  "description": "Ratings, critic reviews, watchlist, subtitles, and film frame analyzer.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0d0b14",
+  "theme_color": "#0d0b14",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "./icon-256.png",
+      "sizes": "256x256",
+      "type": "image/png"
+    }
+  ]
+}
