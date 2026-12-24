@@ -1,7 +1,15 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-24T15:04:52.693Z",
+  "updatedAt": "2026-12-24T15:13:26.035Z",
   "items": [
+    {
+      "imdbId": "tt33043892",
+      "type": "series",
+      "title": "Dexter: Resurrection",
+      "year": "2025",
+      "poster": "https://images.metahub.space/poster/small/tt33043892/img",
+      "viewedAt": "2026-12-24T15:13:26.035Z"
+    },
     {
       "imdbId": "tt8014982",
       "type": "series",
@@ -41,14 +49,6 @@
       "year": "2026",
       "poster": "https://images.metahub.space/poster/small/tt31378509/img",
       "viewedAt": "2026-12-24T05:14:30.457Z"
-    },
-    {
-      "imdbId": "tt33043892",
-      "type": "series",
-      "title": "Dexter: Resurrection",
-      "year": "2025",
-      "poster": "https://images.metahub.space/poster/small/tt33043892/img",
-      "viewedAt": "2026-12-24T05:11:17.742Z"
     },
     {
       "imdbId": "tt21072112",
