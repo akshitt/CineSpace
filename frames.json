@@ -1,7 +1,296 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-24T05:11:50.648Z",
+  "updatedAt": "2026-12-24T05:13:15.237Z",
   "items": [
+    {
+      "id": "fa_1798089194714_a9adcf",
+      "createdAt": "2026-12-24T05:13:14.714Z",
+      "imdbId": "tt33043892",
+      "title": "Dexter: Resurrection",
+      "year": "2025",
+      "type": "series",
+      "thumbnail": "data:image/jpeg;base64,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",
+      "visual": {
+        "model": "gemini-helium",
+        "detectedTitle": "Dexter: Resurrection",
+        "detectedYear": "2025",
+        "detectedType": "series",
+        "confidence": "high",
+        "sceneSummary": "In a dim cinderblock basement, a man in a blue shirt leans over a desk toward an older man sitting in a wheelchair facing a stained wall.",
+        "colors": [
+          {
+            "name": "Deep Shadow",
+            "hex": "#080C0D",
+            "percentage": 32,
+            "role": "shadow"
+          },
+          {
+            "name": "Slate Teal",
+            "hex": "#1F3335",
+            "percentage": 28,
+            "role": "dominant"
+          },
+          {
+            "name": "Muted Steel",
+            "hex": "#3A5256",
+            "percentage": 16,
+            "role": "secondary"
+          },
+          {
+            "name": "Grungy Ochre",
+            "hex": "#5B5039",
+            "percentage": 12,
+            "role": "secondary"
+          },
+          {
+            "name": "Denim Blue",
+            "hex": "#2A4D69",
+            "percentage": 8,
+            "role": "accent"
+          },
+          {
+            "name": "Tube White",
+            "hex": "#DCEBF2",
+            "percentage": 4,
+            "role": "highlight"
+          }
+        ],
+        "colorHarmony": {
+          "type": "Muted Complementary",
+          "explanation": "Cool teal shadows contrast softly with the warm, grungy ochre wall behind the chair."
+        },
+        "composition": {
+          "style": "Asymmetrical Two-Shot",
+          "techniques": [
+            "Rule of Thirds",
+            "Frame within Frame",
+            "Negative Space"
+          ],
+          "framing": "Vertical doorway frames the seated man in the center.",
+          "aspectRatioEstimate": "2.39:1",
+          "depthLayers": [
+            "Dark shelf edges",
+            "Two men center",
+            "Stained back wall"
+          ],
+          "focalPoint": {
+            "x": 64,
+            "y": 46,
+            "description": "Standing man leaning toward wheelchair"
+          },
+          "note": "The leaning figure towers over the seated man, creating quiet power tension."
+        },
+        "lighting": {
+          "style": "Low-Key Practical",
+          "mood": "Gritty Tension",
+          "keyDirection": "Back-side right",
+          "contrastRatio": "High (8:1)",
+          "colorTemperature": "Cool 5600K + Warm 3400K",
+          "quality": "Hard practical, soft falloff",
+          "practicalSources": [
+            "Fluorescent tube",
+            "Dim wall bounce"
+          ],
+          "note": "A bare strip light behind the desk backlights him, leaving heavy moody shadows."
+        },
+        "lensSpecs": {
+          "focalLengthEstimate": "35–40mm",
+          "apertureEstimate": "f/2.0–2.8",
+          "depthOfField": "Moderate depth",
+          "shotScale": "Medium wide",
+          "cameraAngle": "Eye level",
+          "cameraMovementCues": "Locked-off tripod",
+          "filmLookEstimate": "Clean digital gritty",
+          "note": "Natural wide perspective keeps both characters and the cramped room clearly readable."
+        }
+      },
+      "narrative": {
+        "model": "gemini-helium",
+        "identifiedTitle": "Dexter: Resurrection",
+        "identifiedYear": "2025",
+        "identifiedType": "series",
+        "episodeOrTimestamp": "Season 2, Episode 6 — \"Panic Attack\"",
+        "sceneContext": "Posing as \"Red,\" a fellow member of Leon Prater's secret serial killer club, Dexter Morgan gains access to the home of Don Framt, the wheelchair-bound New York Ripper. Inside a hidden cinderblock room under the stairs, Dexter leans over the desk to play along as Framt relives his grisly past. The moment doubles as a calculated distraction to help keep Framt focused while Dexter tries to gather leverage against him.",
+        "spoilerText": "Harrison is trapped inside Framt's house during this visit after sneaking in to search the lair, nearly shooting Framt in the back of the head before Dexter stops him with a warning stare. Seeing how close his son came to crossing the line, Dexter pivots from killing Framt to bringing him down legally.",
+        "narrativeSignificance": "This scene exposes the depraved ego of the New York Ripper and marks a turning point in Dexter's Season 2 arc. It forces Dexter to recognize the danger of pulling Harrison deeper into his dark world and drives his decision to pursue justice through evidence instead of murder.",
+        "plainEnglishTakeaway": "Dexter flatters an unrepentant serial killer in his secret lair to dig for truth while secretly protecting his son.",
+        "pacingLabel": "Tense, methodical buildup",
+        "emotionalTone": "Chilling, claustrophobic, suspenseful",
+        "currentFramePositionPct": 72,
+        "characters": [
+          {
+            "name": "Dexter Morgan (\"Red\")",
+            "actor": "Michael C. Hall",
+            "roleInScene": "Infiltrator pretending to be an admiring fellow killer",
+            "arcNote": "Realizes he has pulled Harrison too close to his dark life and resolves to expose Framt legally.",
+            "isSpoiler": false
+          },
+          {
+            "name": "Don Framt / The New York Ripper",
+            "actor": "Brian Cox",
+            "roleInScene": "Aging, wheelchair-bound killer showing off his hidden lair",
+            "arcNote": "Reveals his gleeful sadism and drops clues about his real murder weapon hidden elsewhere.",
+            "isSpoiler": true
+          },
+          {
+            "name": "Harrison Morgan",
+            "actor": "Jack Alcott",
+            "roleInScene": "NYPD officer secretly trapped in the house during surveillance",
+            "arcNote": "Overhears Framt bragging and almost executes him before Dexter silently stops him.",
+            "isSpoiler": true
+          },
+          {
+            "name": "Fiona Mixon",
+            "actor": "Nona Parker Johnson",
+            "roleInScene": "Harrison's partner assigned to watch Framt",
+            "arcNote": "Gets distracted during security detail, leaving Harrison stuck inside Framt's home.",
+            "isSpoiler": false
+          },
+          {
+            "name": "Lucas Stark / Five Borough Killer",
+            "actor": "Dan Stevens",
+            "roleInScene": "Parallel antagonist terrorizing New York in the episode",
+            "arcNote": "Escalates his campaign by threatening and murdering a priest at a church.",
+            "isSpoiler": false
+          },
+          {
+            "name": "Claudette Wallace",
+            "actor": "Kadia Saraf",
+            "roleInScene": "Veteran detective haunted by the unsolved Ripper case",
+            "arcNote": "Remains unable to legally pin Framt down despite decades of obsession.",
+            "isSpoiler": false
+          }
+        ],
+        "storyBeats": [
+          {
+            "label": "FBK Church Threat",
+            "positionPct": 10,
+            "tension": 45,
+            "description": "The Five Borough Killer publicly announces he will murder someone in a New York church on Sunday.",
+            "isCurrentFrame": false,
+            "isSpoiler": false
+          },
+          {
+            "label": "Approaching Framt",
+            "positionPct": 28,
+            "tension": 52,
+            "description": "With Harrison on security detail, Dexter disguises himself as \"Red\" to befriend Don Framt in the park.",
+            "isCurrentFrame": false,
+            "isSpoiler": false
+          },
+          {
+            "label": "Priest Murdered",
+            "positionPct": 46,
+            "tension": 78,
+            "description": "Lucas Stark follows through on his threat, killing a priest in Staten Island and sparking citywide panic.",
+            "isCurrentFrame": false,
+            "isSpoiler": true
+          },
+          {
+            "label": "Harrison Trapped",
+            "positionPct": 60,
+            "tension": 84,
+            "description": "Harrison sneaks into Framt's hidden room to investigate, only to get cornered upstairs when Framt returns early.",
+            "isCurrentFrame": false,
+            "isSpoiler": true
+          },
+          {
+            "label": "Inside the Ripper's Lair",
+            "positionPct": 72,
+            "tension": 90,
+            "description": "Dexter leans over Framt's desk in the cinderblock basement, baiting the killer into bragging to buy time and gather clues.",
+            "isCurrentFrame": true,
+            "isSpoiler": false
+          },
+          {
+            "label": "Gun Behind the Head",
+            "positionPct": 82,
+            "tension": 96,
+            "description": "Disgusted by Framt's story, Harrison aims his gun at the killer until Dexter's piercing stare stops him from firing.",
+            "isCurrentFrame": false,
+            "isSpoiler": true
+          },
+          {
+            "label": "A New Plan",
+            "positionPct": 94,
+            "tension": 58,
+            "description": "Shaken by Harrison's close call, Dexter vows to take Framt down legally and turns his focus toward the Five Borough Killer.",
+            "isCurrentFrame": false,
+            "isSpoiler": true
+          }
+        ],
+        "tensionCurve": [
+          {
+            "positionPct": 0,
+            "tension": 35,
+            "phase": "Setup",
+            "label": "Radio Threat"
+          },
+          {
+            "positionPct": 10,
+            "tension": 45,
+            "phase": "Inciting",
+            "label": "NYPD Warning"
+          },
+          {
+            "positionPct": 20,
+            "tension": 40,
+            "phase": "Rising",
+            "label": "Ripper Detail"
+          },
+          {
+            "positionPct": 30,
+            "tension": 55,
+            "phase": "Rising",
+            "label": "Red Meets Framt"
+          },
+          {
+            "positionPct": 45,
+            "tension": 78,
+            "phase": "Escalation",
+            "label": "Church Murder"
+          },
+          {
+            "positionPct": 55,
+            "tension": 70,
+            "phase": "Rising",
+            "label": "Break-In Begins"
+          },
+          {
+            "positionPct": 62,
+            "tension": 85,
+            "phase": "Danger",
+            "label": "Framt Returns"
+          },
+          {
+            "positionPct": 72,
+            "tension": 90,
+            "phase": "Peak Suspense",
+            "label": "Secret Basement"
+          },
+          {
+            "positionPct": 82,
+            "tension": 96,
+            "phase": "Climax",
+            "label": "Standoff"
+          },
+          {
+            "positionPct": 90,
+            "tension": 68,
+            "phase": "Falling",
+            "label": "Escape"
+          },
+          {
+            "positionPct": 100,
+            "tension": 55,
+            "phase": "Resolution",
+            "label": "Dexter's Pivot"
+          }
+        ],
+        "citations": [],
+        "searchQueries": []
+      }
+    },
     {
       "id": "fa_1798034368821_804e25",
       "createdAt": "2026-12-23T13:59:28.821Z",
