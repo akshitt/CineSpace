@@ -18,6 +18,12 @@ import {
   previewSubtitle,
   downloadSubtitlePayload
 } from './subtitles/service.js';
+import {
+  PYQ_PROMPT_VERSION,
+  PYQ_VA_SYSTEM_INSTRUCTION,
+  buildPyqVaPrompt,
+  normalizePyqVaResult
+} from './lib/pyq_va.js';
 
 const AVAILABLE_MODELS = [
   { id: 'gemini-helium', label: 'Gemini Helium (Fast, default)' },
@@ -1061,6 +1067,81 @@ export default {
             ...cors
           }
         });
+      }
+
+      // --- PYQ Vault Gemini Value-Addition (VA) Pills ---
+      if (request.method === 'GET' && pathname === '/api/pyq/config') {
+        return jsonResponse({
+          ok: true,
+          service: 'pyq-vault-gemini',
+          hasGeminiKey: Boolean(String(env?.GEMINI_API_KEY || '').trim()),
+          defaultModel: 'gemini-helium',
+          defaultThinkingLevel: 'medium',
+          availableModels: AVAILABLE_MODELS,
+          promptVersion: PYQ_PROMPT_VERSION,
+          pillCount: 10,
+          instructionRules: [
+            '10-pill toolkit: 2 Intro (I) · 6 Substantive (Data/Const/Case/Global/Comm/Link) · 2 Way Forward (W)',
+            'Model: Gemini Helium (Medium thinking)',
+            'House style: 18–34 words, [[gem highlights]], causal → arrows, zero fluff or semicolons',
+            'Source priority: Local Info Bank anchors → Existing VA Vault pills → Standard authoritative sources',
+            'Zero hallucination: never invent stats/articles/years; flags evolving figures as verify'
+          ]
+        }, 200, cors);
+      }
+
+      if (request.method === 'POST' && pathname === '/api/pyq/va-pills') {
+        if (!checkRateLimit(request, 'gemini')) {
+          return jsonResponse({ error: 'Gemini rate limit reached. Please wait a few minutes.' }, 429, cors);
+        }
+        const body = await readJsonBody(request);
+        const query = String(body?.query || '').trim();
+        if (query.length < 2) {
+          return jsonResponse({ error: 'Enter a topic or question (at least 2 characters).' }, 400, cors);
+        }
+
+        const useWebSearch = Boolean(body?.useWebSearch);
+        const thinkingLevel = resolveThinkingLevel(body?.thinkingLevel, 'medium');
+        const requestedModel = String(body?.modelOverride || 'gemini-helium').trim();
+        const userPrompt = buildPyqVaPrompt({
+          query,
+          paperHint: body?.paperHint,
+          infoBankExcerpts: body?.infoBankExcerpts,
+          existingPills: body?.existingPills,
+          useWebSearch
+        });
+
+        const geminiPayload = {
+          systemInstruction: {
+            parts: [{ text: PYQ_VA_SYSTEM_INSTRUCTION }]
+          },
+          contents: [
+            { role: 'user', parts: [{ text: userPrompt }] }
+          ],
+          generationConfig: {
+            temperature: 0.35,
+            maxOutputTokens: 8192,
+            ...(useWebSearch ? {} : { responseMimeType: 'application/json' })
+          },
+          ...(useWebSearch ? { tools: [{ google_search: {} }] } : {})
+        };
+
+        const { candidate, model } = await callGemini(env, requestedModel, geminiPayload, thinkingLevel);
+        const text = extractText(candidate);
+        const parsed = extractJsonObject(text);
+        if (!parsed || !Array.isArray(parsed.pills) || !parsed.pills.length) {
+          return jsonResponse({
+            error: 'Gemini did not return valid structured VA pills. Please retry.',
+            rawPreview: text.slice(0, 320)
+          }, 502, cors);
+        }
+
+        const citations = extractCitations(candidate);
+        const searchQueries = Array.isArray(candidate?.groundingMetadata?.webSearchQueries)
+          ? candidate.groundingMetadata.webSearchQueries.slice(0, 5)
+          : [];
+        const result = normalizePyqVaResult(parsed, model, citations, searchQueries);
+        return jsonResponse({ ok: true, ...result }, 200, cors);
       }
 
       return jsonResponse({ error: 'Not found' }, 404, cors);
