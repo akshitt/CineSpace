@@ -299,12 +299,11 @@
 
         const metaBits = [item.providerLabel, item.languageName].filter(Boolean);
         if (item.fps) metaBits.push(`${item.fps} fps`);
-        if (item.rating != null) metaBits.push(`★ ${item.rating}`);
-        if (item.downloads != null) metaBits.push(`↓ ${item.downloads}`);
-        if (item.uploader) metaBits.push(`by ${item.uploader}`);
-        const metaLine = metaBits
-          .map((b) => `<span>${escapeHtml(b)}</span>`)
-          .join('<span class="sub-meta-dot">·</span>');
+        const metaParts = metaBits.map((b) => `<span>${escapeHtml(b)}</span>`);
+        if (item.rating != null) metaParts.push(`<span style="display:inline-flex;align-items:center;"><svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" style="vertical-align:-1px;margin-right:2px;" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>${escapeHtml(String(item.rating))}</span>`);
+        if (item.downloads != null) metaParts.push(`<span style="display:inline-flex;align-items:center;"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:2px;" aria-hidden="true"><path d="M12 3v12"/><polyline points="7 10 12 15 17 10"/><path d="M5 20h14"/></svg>${escapeHtml(String(item.downloads))}</span>`);
+        if (item.uploader) metaParts.push(`<span>${escapeHtml('by ' + item.uploader)}</span>`);
+        const metaLine = metaParts.join('<span class="sub-meta-dot">·</span>');
 
         return `
           <div class="sub-card" data-sub-idx="${idx}">
@@ -323,7 +322,7 @@
             <div class="sub-actions">
               <button type="button" class="small-btn btn-preview">Preview</button>
               <button type="button" class="small-btn btn-fetch ${isSaved ? 'btn-saved' : 'nav-btn-accent'}">
-                ${isSaved ? '✓ Downloaded' : 'Download'}
+                ${isSaved ? '<span style="display:inline-flex;align-items:center;gap:4px;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>Downloaded</span>' : 'Download'}
               </button>
             </div>
           </div>
@@ -692,7 +691,7 @@
       if (btnEl) {
         btnEl.disabled = false;
         btnEl.className = 'small-btn btn-fetch btn-saved';
-        btnEl.textContent = '✓ Downloaded';
+        btnEl.innerHTML = '<span style="display:inline-flex;align-items:center;gap:4px;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>Downloaded</span>';
       } else {
         renderSubsResults();
       }
