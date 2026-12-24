@@ -1619,11 +1619,23 @@ export default {
         ].filter(Boolean).join('\n');
 
         const thinkingLevel = resolveThinkingLevel(body.thinkingLevel, 'low');
-        const { candidate, model } = await callGemini(env, body.modelOverride, {
+        const narrativeBody = {
           contents: [{ role: 'user', parts: [{ inline_data: { mime_type: img.mimeType, data: img.data } }, { text: prompt }] }],
           tools: [{ google_search: {} }],
           generationConfig: { temperature: 0.3, maxOutputTokens: 4096 }
-        }, thinkingLevel);
+        };
+        let narrativeResult;
+        try {
+          narrativeResult = await callGemini(env, body.modelOverride, narrativeBody, thinkingLevel);
+        } catch (err) {
+          // If medium/high thinking + Search grounding times out, retry once on low thinking before failing.
+          if (err?.statusCode === 504 && thinkingLevel !== 'low' && thinkingLevel !== 'minimal') {
+            narrativeResult = await callGemini(env, body.modelOverride, narrativeBody, 'low');
+          } else {
+            throw err;
+          }
+        }
+        const { candidate, model } = narrativeResult;
 
         const text = extractText(candidate);
         const parsed = extractJsonObject(text);
