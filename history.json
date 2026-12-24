@@ -1,7 +1,15 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-24T05:14:30.457Z",
+  "updatedAt": "2026-12-24T05:16:14.871Z",
   "items": [
+    {
+      "imdbId": "tt8014982",
+      "type": "series",
+      "title": "The Body",
+      "year": "2026",
+      "poster": "https://images.metahub.space/poster/small/tt8014982/img",
+      "viewedAt": "2026-12-24T05:16:14.871Z"
+    },
     {
       "imdbId": "tt31378509",
       "type": "movie",
@@ -25,14 +33,6 @@
       "year": "2024",
       "poster": "https://images.metahub.space/poster/small/tt21072112/img",
       "viewedAt": "2026-12-23T13:38:38.473Z"
-    },
-    {
-      "imdbId": "tt8014982",
-      "type": "series",
-      "title": "The Body",
-      "year": "2026",
-      "poster": "https://static.tvmaze.com/uploads/images/original_untouched/644/1612276.jpg",
-      "viewedAt": "2026-12-23T13:20:38.479Z"
     },
     {
       "imdbId": "tt4047038",
