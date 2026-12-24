@@ -937,6 +937,7 @@
 
       visualData = data.visual;
       state.visual = visualData;
+      state.triage = data.triage || visualData?.triage || null;
 
       $('frame-visual-loading')?.classList.add('hidden');
       renderVisualSection(visualData);
@@ -954,8 +955,12 @@
       return;
     }
 
-    // Step 2: Grounded Narrative Analysis
-    await runNarrativeStep(mySeq, ctrl, visualData, hints, modelOverride, thinkingLevel);
+    // Step 2: Grounded Narrative Analysis (let Decisions API bump thinking level only when user kept default)
+    const suggestedThinking = state.triage?.recommendedThinking;
+    const narrativeThinking = (!overrides.thinkingLevel && THINKING_LEVELS.includes(suggestedThinking))
+      ? suggestedThinking
+      : thinkingLevel;
+    await runNarrativeStep(mySeq, ctrl, visualData, hints, modelOverride, narrativeThinking);
   }
 
   async function runNarrativeStep(mySeq, ctrl, visualData, hints, modelOverride, thinkingLevelOverride) {

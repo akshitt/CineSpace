@@ -27,6 +27,8 @@ const AVAILABLE_MODELS = [
 ];
 
 const DEFAULT_MODEL = 'gemini-helium';
+const DEFAULT_DECISION_MODEL = 'gemini-decision-1';
+const DECISION_CONFIDENCE_THRESHOLD = 0.45;
 const WATCHLIST_FILE = 'watchlist.json';
 const HISTORY_FILE = 'history.json';
 const FRAMES_FILE = 'frames.json';
@@ -337,6 +339,429 @@ async function callGemini(env, model, body, thinkingLevel = null) {
     throw err;
   }
   return { candidate, model: safeModel };
+}
+
+const FRAME_TRIAGE_LABELS = {
+  detected_type: {
+    movie: 'movie',
+    series: 'series',
+    animation: 'animation',
+    documentary: 'documentary',
+    unknown: 'unknown'
+  },
+  shot_scale: {
+    extreme_closeup: 'Extreme Close-Up',
+    closeup: 'Close-Up',
+    medium_closeup: 'Medium Close-Up',
+    medium: 'Medium Shot',
+    medium_wide: 'Medium-Wide',
+    wide: 'Wide Shot',
+    extreme_wide: 'Extreme Wide'
+  },
+  key_direction: {
+    front_flat: 'Front key',
+    three_quarter_left: 'Three-quarter left',
+    three_quarter_right: 'Three-quarter right',
+    side_split: 'Side / split light',
+    directly_behind: 'Directly behind subject',
+    overhead_top: 'Top / overhead',
+    underlight: 'Bottom / underlight'
+  },
+  contrast_ratio: {
+    low_2_1: 'Low (2:1)',
+    medium_4_1: 'Balanced (4:1)',
+    high_8_1: 'High (8:1)',
+    extreme_12_1: 'Extreme (12:1)'
+  },
+  focal_length: {
+    ultra_wide: '16–24mm',
+    wide_28_35: '28–35mm',
+    normal_40_50: '40–50mm',
+    short_tele: '65–85mm',
+    telephoto: '100–200mm'
+  },
+  aperture: {
+    wide_open: 'f/1.4–2.0',
+    fast_mid: 'f/2.0–2.8',
+    balanced: 'f/4.0–5.6',
+    deep: 'f/8.0–11'
+  },
+  camera_angle: {
+    eye_level: 'Eye Level',
+    low_angle: 'Low Angle',
+    high_angle: 'High Angle',
+    dutch_angle: 'Dutch Angle',
+    overhead: 'Overhead',
+    over_the_shoulder: 'Over-the-Shoulder'
+  },
+  lighting_style: {
+    high_key: 'High-Key',
+    low_key: 'Low-Key',
+    chiaroscuro: 'Chiaroscuro',
+    silhouette: 'Silhouette',
+    natural_daylight: 'Natural Daylight',
+    neon_cyberpunk: 'Neon / Stylized',
+    golden_hour: 'Golden Hour',
+    backlit: 'Backlit'
+  },
+  lighting_mood: {
+    warm_nostalgic: 'Warm Nostalgic',
+    cold_tense: 'Cold Tense',
+    moody_noir: 'Moody Noir',
+    eerie_horror: 'Eerie Suspense',
+    vibrant_energetic: 'Vibrant Energetic',
+    melancholic: 'Quiet Melancholic',
+    serene_romantic: 'Soft Romantic',
+    stark_clinical: 'Stark Clinical'
+  },
+  lighting_quality: {
+    hard_directional: 'Hard directional',
+    soft_diffused: 'Soft diffused',
+    mixed_contrast: 'Mixed contrast',
+    flat_ambient: 'Flat ambient'
+  },
+  color_harmony: {
+    monochromatic: 'Monochromatic',
+    analogous: 'Analogous',
+    complementary: 'Complementary',
+    teal_and_orange: 'Teal & Orange',
+    triadic: 'Triadic',
+    split_complementary: 'Split-Complementary',
+    desaturated_neutral: 'Desaturated Neutral'
+  },
+  composition_style: {
+    rule_of_thirds: 'Rule of Thirds',
+    center_symmetry: 'Center Symmetry',
+    leading_lines: 'Leading Lines',
+    framing_within_frame: 'Frame in Frame',
+    negative_space: 'Negative Space',
+    diagonal_dynamic: 'Dynamic Diagonal'
+  },
+  depth_of_field: {
+    razor_shallow: 'Razor shallow',
+    shallow: 'Shallow',
+    moderate: 'Moderate',
+    deep_focus: 'Deep focus'
+  },
+  aspect_ratio: {
+    scope_239: '2.39:1 Scope',
+    univisium_200: '2.00:1 Univisium',
+    flat_185: '1.85:1 Flat',
+    standard_178: '1.78:1 (16:9)',
+    academy_133: '1.33:1 Academy',
+    vertical_cropped: 'Vertical / Cropped'
+  },
+  recommended_thinking: {
+    low: 'low',
+    medium: 'medium',
+    high: 'high'
+  }
+};
+
+function buildFrameTriageQuestions() {
+  return {
+    is_film_frame: {
+      type: 'noul',
+      instructions: 'Is this image a genuine movie, TV series, animation, or documentary still frame (not a meme, UI screenshot, text card, or promotional poster)?'
+    },
+    is_spoiler_risk: {
+      type: 'noul',
+      instructions: 'Does this frame visually depict a likely spoiler moment such as a major confrontation, death, injury, shocking reveal, wedding, or climax?'
+    },
+    detected_type: {
+      type: 'choice',
+      instructions: 'What media format best matches this frame?',
+      criteria: {
+        movie: 'Feature film still, typically cinematic framing and color grade.',
+        series: 'Live-action television or streaming series episode frame.',
+        animation: '2D, 3D, stop-motion, or anime frame.',
+        documentary: 'Real-world documentary, archival, or interview footage.',
+        unknown: 'Cannot tell from this frame alone.'
+      }
+    },
+    shot_scale: {
+      type: 'choice',
+      instructions: 'Which camera shot scale describes this frame?',
+      criteria: {
+        extreme_closeup: 'Tight detail of eyes, hand, or small object.',
+        closeup: 'Subject face or head fills most of the frame.',
+        medium_closeup: 'Chest or shoulders up.',
+        medium: 'Waist up or small group conversation.',
+        medium_wide: 'Full body or knees-up with readable surrounding room.',
+        wide: 'Full bodies and substantial surrounding environment.',
+        extreme_wide: 'Landscape, cityscape, or tiny distant figures.'
+      }
+    },
+    key_direction: {
+      type: 'choice',
+      instructions: 'Where is the dominant key light coming from relative to the subject?',
+      criteria: {
+        front_flat: 'From near the camera axis lighting the face evenly.',
+        three_quarter_left: 'Angled from camera-left side.',
+        three_quarter_right: 'Angled from camera-right side.',
+        side_split: 'Strong 90-degree side light splitting lit and shadow halves.',
+        directly_behind: 'Behind the subject creating backlight or silhouette.',
+        overhead_top: 'Directly from above (ceiling fixture, noon sun).',
+        underlight: 'From below the subject face.'
+      }
+    },
+    contrast_ratio: {
+      type: 'choice',
+      instructions: 'Classify the visual key-to-shadow contrast ratio.',
+      criteria: {
+        low_2_1: 'Low (2:1) — bright, even fill and soft shallow shadows.',
+        medium_4_1: 'Balanced (4:1) — natural cinematic modeling.',
+        high_8_1: 'High (8:1) — deep dramatic shadows and bright highlights.',
+        extreme_12_1: 'Extreme (12:1) — crushing blacks or pure silhouette contrast.'
+      }
+    },
+    focal_length: {
+      type: 'choice',
+      instructions: 'Estimate the equivalent full-frame focal length of the lens.',
+      criteria: {
+        ultra_wide: '16–24mm — expansive space, noticeable edge distortion.',
+        wide_28_35: '28–35mm — wide room context with natural perspective.',
+        normal_40_50: '40–50mm — human-eye natural perspective.',
+        short_tele: '65–85mm — flattering compression for portraits/mediums.',
+        telephoto: '100–200mm — strong background compression and flat planes.'
+      }
+    },
+    aperture: {
+      type: 'choice',
+      instructions: 'Estimate the likely shooting aperture based on background blur.',
+      criteria: {
+        wide_open: 'f/1.4–2.0 — very creamy bokeh, razor-thin focus.',
+        fast_mid: 'f/2.0–2.8 — clear subject separation, soft background.',
+        balanced: 'f/4.0–5.6 — clean subject with readable environment.',
+        deep: 'f/8.0–11 — sharp foreground through distant background.'
+      }
+    },
+    camera_angle: {
+      type: 'choice',
+      instructions: 'What is the primary camera angle?',
+      criteria: {
+        eye_level: 'Neutral angle aligned with the subject eye line.',
+        low_angle: 'Camera looks upward at the subject.',
+        high_angle: 'Camera looks downward at the subject.',
+        dutch_angle: 'Noticeably tilted horizon line.',
+        overhead: 'Top-down or bird-eye perspective.',
+        over_the_shoulder: 'Framed behind one character shoulder facing another.'
+      }
+    },
+    lighting_style: {
+      type: 'choice',
+      instructions: 'Which lighting style dominates this frame?',
+      criteria: {
+        high_key: 'Bright, even illumination with minimal harsh shadows.',
+        low_key: 'Predominantly dark scene with strong shadow areas.',
+        chiaroscuro: 'Dramatic high-contrast interplay of bright light and deep shadow.',
+        silhouette: 'Subject is dark outline against a much brighter background.',
+        natural_daylight: 'Motivated outdoor or window daylight.',
+        neon_cyberpunk: 'Saturated artificial neon, magenta, cyan, or club lighting.',
+        golden_hour: 'Warm low-angle sunrise or sunset glow.',
+        backlit: 'Strong light source behind the subject creating rim glow or haze.'
+      }
+    },
+    lighting_mood: {
+      type: 'choice',
+      instructions: 'Which 2-word emotional mood best fits the lighting?',
+      criteria: {
+        warm_nostalgic: 'Warm amber tones evoking comfort or memory.',
+        cold_tense: 'Cool blues/greens creating tension or detachment.',
+        moody_noir: 'Brooding, shadowy, mysterious atmosphere.',
+        eerie_horror: 'Unsettling, ominous, or suspenseful shadows.',
+        vibrant_energetic: 'Punchy, lively, saturated color energy.',
+        melancholic: 'Muted, understated, reflective or sad tone.',
+        serene_romantic: 'Soft, gentle, calm, or intimate glow.',
+        stark_clinical: 'Harsh, neutral, sterile, or bureaucratic look.'
+      }
+    },
+    lighting_quality: {
+      type: 'choice',
+      instructions: 'How would you classify the shadow edge quality?',
+      criteria: {
+        hard_directional: 'Crisp, sharp-edged shadows from a small or direct light.',
+        soft_diffused: 'Smooth, gradual shadow falloff.',
+        mixed_contrast: 'Both soft ambient fill and distinct harder accents.',
+        flat_ambient: 'Minimal directional shadows; evenly lit.'
+      }
+    },
+    color_harmony: {
+      type: 'choice',
+      instructions: 'Which color harmony scheme best matches the palette?',
+      criteria: {
+        monochromatic: 'Variations of one dominant hue.',
+        analogous: 'Neighboring hues on the color wheel.',
+        complementary: 'Two opposing hues creating contrast.',
+        teal_and_orange: 'Classic warm skin/amber vs cool teal/cyan shadows.',
+        triadic: 'Three balanced hues spaced around the color wheel.',
+        split_complementary: 'One base hue paired with two colors adjacent to its opposite.',
+        desaturated_neutral: 'Muted greys, blacks, whites, or earthy neutrals.'
+      }
+    },
+    composition_style: {
+      type: 'choice',
+      instructions: 'Which primary composition structure organizes this frame?',
+      criteria: {
+        rule_of_thirds: 'Key subject aligned on off-center thirds intersections.',
+        center_symmetry: 'Centered subject or strong bilateral symmetry.',
+        leading_lines: 'Architecture, roads, or geometry pulling eyes to the subject.',
+        framing_within_frame: 'Doorway, window, arch, or objects framing the subject.',
+        negative_space: 'Subject isolated within large empty space.',
+        diagonal_dynamic: 'Strong diagonal lines conveying motion or tension.'
+      }
+    },
+    depth_of_field: {
+      type: 'choice',
+      instructions: 'How deep is the apparent focus plane?',
+      criteria: {
+        razor_shallow: 'Background dissolves into heavy bokeh; tiny focus sliver.',
+        shallow: 'Subject sharp with clearly softened background.',
+        moderate: 'Subject and nearby midground readable; distant BG soft.',
+        deep_focus: 'Foreground, midground, and background all relatively sharp.'
+      }
+    },
+    aspect_ratio: {
+      type: 'choice',
+      instructions: 'Estimate the visible image aspect ratio.',
+      criteria: {
+        scope_239: 'Ultra-wide anamorphic ~2.35–2.40:1.',
+        univisium_200: 'Modern streaming wide ~2.00:1.',
+        flat_185: 'Standard theatrical ~1.85:1.',
+        standard_178: 'Widescreen TV ~16:9.',
+        academy_133: 'Classic boxy ~4:3.',
+        vertical_cropped: 'Portrait, square, or heavily cropped still.'
+      }
+    },
+    recommended_thinking: {
+      type: 'choice',
+      instructions: 'How much reasoning effort is needed to identify this exact scene and its narrative context?',
+      criteria: {
+        low: 'Obvious iconic still or clear main characters with easy recognition.',
+        medium: 'Moderately ambiguous scene, ensemble cast, or subtle visual cues.',
+        high: 'Obscure shot, heavy shadow/abstract framing, or hard-to-place moment.'
+      }
+    },
+    visual_complexity: {
+      type: 'score',
+      instructions: 'Rate visual composition and lighting complexity from 1 (simple single-subject flat frame) to 5 (dense multi-layer cinematic staging).',
+      criteria: {
+        '1': 'Minimal or flat frame with one simple focal point.',
+        '2': 'Straightforward staging and standard lighting.',
+        '3': 'Balanced depth layers and deliberate lighting.',
+        '4': 'Rich multi-plane blocking with expressive color/light.',
+        '5': 'Highly intricate masterpiece-level staging and atmosphere.'
+      }
+    },
+    emotional_intensity: {
+      type: 'score',
+      instructions: 'Rate visible dramatic tension/emotional intensity from 1 (calm/neutral) to 5 (peak crisis/climax).',
+      criteria: {
+        '1': 'Quiet, neutral, or establishing calm.',
+        '2': 'Mild mood or everyday dialogue.',
+        '3': 'Noticeable emotional weight or subtle unease.',
+        '4': 'Strong conflict, grief, fear, or high stakes.',
+        '5': 'Extreme peak tension, violence, or climax.'
+      }
+    }
+  };
+}
+
+function pickTopChoice(answerObj, labelMap) {
+  const probs = answerObj?.probabilities;
+  if (!probs || typeof probs !== 'object') return null;
+  let bestKey = null;
+  let bestProb = -1;
+  for (const [k, v] of Object.entries(probs)) {
+    const n = Number(v);
+    if (Number.isFinite(n) && n > bestProb) {
+      bestProb = n;
+      bestKey = k;
+    }
+  }
+  if (!bestKey) return null;
+  return {
+    key: bestKey,
+    label: labelMap?.[bestKey] || bestKey,
+    probability: Number(bestProb.toFixed(3)),
+    confidence: Number(Number(answerObj?.confidence ?? bestProb).toFixed(3))
+  };
+}
+
+function summarizeFrameTriage(answers) {
+  if (!answers || typeof answers !== 'object') return null;
+  const noulVal = (k) => {
+    const p = Number(answers[k]?.noul);
+    if (!Number.isFinite(p)) return null;
+    return { yes: p >= 0.5, probability: Number(p.toFixed(3)), confidence: Number(Number(answers[k]?.confidence ?? Math.max(p, 1 - p)).toFixed(3)) };
+  };
+  const scoreVal = (k) => {
+    const s = Number(answers[k]?.score);
+    if (!Number.isFinite(s)) return null;
+    return { score: Number(s.toFixed(2)), confidence: Number(Number(answers[k]?.confidence ?? 0).toFixed(3)) };
+  };
+  const choices = {};
+  for (const [field, map] of Object.entries(FRAME_TRIAGE_LABELS)) {
+    const picked = pickTopChoice(answers[field], map);
+    if (picked) choices[field] = picked;
+  }
+  return {
+    isFilmFrame: noulVal('is_film_frame'),
+    isSpoilerRisk: noulVal('is_spoiler_risk'),
+    visualComplexity: scoreVal('visual_complexity'),
+    emotionalIntensity: scoreVal('emotional_intensity'),
+    recommendedThinking: choices.recommended_thinking?.key || 'low',
+    choices
+  };
+}
+
+function applyTriageToVisual(visual, triage) {
+  if (!visual || !triage?.choices) return visual;
+  const c = triage.choices;
+  const ok = (entry) => entry && entry.confidence >= DECISION_CONFIDENCE_THRESHOLD;
+  if (ok(c.detected_type) && (visual.detectedType === 'unknown' || !visual.detectedType)) {
+    visual.detectedType = c.detected_type.label;
+  }
+  if (ok(c.color_harmony)) visual.colorHarmony.type = c.color_harmony.label;
+  if (ok(c.composition_style)) visual.composition.style = c.composition_style.label;
+  if (ok(c.aspect_ratio)) visual.composition.aspectRatioEstimate = c.aspect_ratio.label;
+  if (ok(c.lighting_style)) visual.lighting.style = c.lighting_style.label;
+  if (ok(c.lighting_mood)) visual.lighting.mood = c.lighting_mood.label;
+  if (ok(c.lighting_quality)) visual.lighting.quality = c.lighting_quality.label;
+  if (ok(c.key_direction)) visual.lighting.keyDirection = c.key_direction.label;
+  if (ok(c.contrast_ratio)) visual.lighting.contrastRatio = c.contrast_ratio.label;
+  if (ok(c.shot_scale)) visual.lensSpecs.shotScale = c.shot_scale.label;
+  if (ok(c.camera_angle)) visual.lensSpecs.cameraAngle = c.camera_angle.label;
+  if (ok(c.depth_of_field)) visual.lensSpecs.depthOfField = c.depth_of_field.label;
+  if (ok(c.focal_length)) visual.lensSpecs.focalLengthEstimate = c.focal_length.label;
+  if (ok(c.aperture)) visual.lensSpecs.apertureEstimate = c.aperture.label;
+  visual.triage = triage;
+  return visual;
+}
+
+async function callGeminiDecisions(env, input, questions, model = null) {
+  const apiKey = String(env?.GEMINI_API_KEY || '').trim();
+  if (!apiKey) {
+    const err = new Error('GEMINI_API_KEY secret is not configured on the CineSpace proxy.');
+    err.statusCode = 500;
+    throw err;
+  }
+  const safeModel = String(model || env?.DECISION_MODEL || DEFAULT_DECISION_MODEL).trim();
+  const url = `https://generativelanguage.googleapis.com/v1beta/decisions?key=${encodeURIComponent(apiKey)}`;
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ model: safeModel, input, questions }),
+    signal: AbortSignal.timeout(8000)
+  });
+  const data = await res.json().catch(() => null);
+  if (!res.ok) {
+    const rawMsg = data?.error?.message || `Gemini Decisions API returned ${res.status}`;
+    const err = new Error(redactSecrets(rawMsg, env));
+    err.statusCode = res.status === 429 ? 429 : (res.status === 401 || res.status === 403 ? 401 : 502);
+    throw err;
+  }
+  return { answers: data?.answers || {}, usage: data?.usage || { output_tokens: 0 }, model: safeModel };
 }
 
 const VISUAL_SCHEMA = {
@@ -654,6 +1079,8 @@ export default {
           hasKey: Boolean(String(env?.GEMINI_API_KEY || '').trim()),
           keySource: 'worker',
           model: env?.DEFAULT_MODEL || DEFAULT_MODEL,
+          decisionModel: env?.DECISION_MODEL || DEFAULT_DECISION_MODEL,
+          decisionsAvailable: true,
           models: AVAILABLE_MODELS
         }, 200, cors);
       }
@@ -726,6 +1153,25 @@ export default {
         return jsonResponse({ ok: true, count: nextFrames.items.length }, 200, cors);
       }
 
+      // --- Gemini Decisions fast triage (zero output tokens, closed-set MCQs) ---
+      if (request.method === 'POST' && pathname === '/api/frames/analyze/triage') {
+        if (!checkRateLimit(request, 'gemini')) {
+          return jsonResponse({ error: 'Rate limit reached. Please wait a few minutes and try again.' }, 429, cors);
+        }
+        const body = await readJsonBody(request);
+        const img = normalizeImage(body.imageBase64, body.mimeType);
+        const input = [
+          { type: 'image', data: img.data, mime_type: img.mimeType }
+        ];
+        const hintParts = [body.titleHint, body.yearHint, body.typeHint].filter(Boolean);
+        if (hintParts.length) {
+          input.push({ type: 'text', text: `User hint: ${hintParts.join(' | ')}` });
+        }
+        const result = await callGeminiDecisions(env, input, buildFrameTriageQuestions(), body.decisionModel);
+        const triage = summarizeFrameTriage(result.answers);
+        return jsonResponse({ triage, usage: result.usage, model: result.model }, 200, cors);
+      }
+
       // --- Gemini frame analysis ---
       if (request.method === 'POST' && pathname === '/api/frames/analyze/visual') {
         if (!checkRateLimit(request, 'gemini')) {
@@ -751,10 +1197,25 @@ export default {
         ].join('\n');
 
         const thinkingLevel = resolveThinkingLevel(body.thinkingLevel, 'minimal');
-        const { candidate, model } = await callGemini(env, body.modelOverride, {
-          contents: [{ role: 'user', parts: [{ inline_data: { mime_type: img.mimeType, data: img.data } }, { text: prompt }] }],
-          generationConfig: { temperature: 0.2, maxOutputTokens: 2500, responseMimeType: 'application/json', responseSchema: VISUAL_SCHEMA }
-        }, thinkingLevel);
+        const useDecisions = body.useDecisions !== false;
+        const triageInput = [{ type: 'image', data: img.data, mime_type: img.mimeType }];
+        if (hintLines.length) triageInput.push({ type: 'text', text: hintLines.join(' | ') });
+
+        const [visualOutcome, triageOutcome] = await Promise.allSettled([
+          callGemini(env, body.modelOverride, {
+            contents: [{ role: 'user', parts: [{ inline_data: { mime_type: img.mimeType, data: img.data } }, { text: prompt }] }],
+            generationConfig: { temperature: 0.2, maxOutputTokens: 2500, responseMimeType: 'application/json', responseSchema: VISUAL_SCHEMA }
+          }, thinkingLevel),
+          useDecisions
+            ? callGeminiDecisions(env, triageInput, buildFrameTriageQuestions(), body.decisionModel)
+            : Promise.reject(new Error('disabled'))
+        ]);
+
+        if (visualOutcome.status !== 'fulfilled') throw visualOutcome.reason;
+        const { candidate, model } = visualOutcome.value;
+        const triage = triageOutcome.status === 'fulfilled'
+          ? summarizeFrameTriage(triageOutcome.value.answers)
+          : null;
 
         const parsed = extractJsonObject(extractText(candidate));
         if (!parsed) return jsonResponse({ error: 'Could not parse visual analysis JSON.' }, 502, cors);
@@ -810,7 +1271,8 @@ export default {
             note: String(parsed.lensSpecs?.note || '').trim()
           }
         };
-        return jsonResponse({ visual }, 200, cors);
+        if (triage) applyTriageToVisual(visual, triage);
+        return jsonResponse({ visual, ...(triage ? { triage } : {}) }, 200, cors);
       }
 
       if (request.method === 'POST' && pathname === '/api/frames/analyze/narrative') {

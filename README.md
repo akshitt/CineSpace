@@ -31,7 +31,8 @@ Stored in `akshitt/CineSpace` on branch `data` (managed via `worker/lib/github_d
 - `GET /api/history` | `POST /api/history` | `DELETE /api/history` | `DELETE /api/history/:imdbId`
 - `GET /api/frames/config`
 - `GET /api/frames` | `POST /api/frames` | `DELETE /api/frames/:id`
-- `POST /api/frames/analyze/visual` | `POST /api/frames/analyze/narrative` (supports `thinkingLevel`: `low|medium|high`)
+- `POST /api/frames/analyze/triage` — Fast zero-output-token Gemini Decisions API (`gemini-decision-1`) MCQ/binary/rubric triage
+- `POST /api/frames/analyze/visual` | `POST /api/frames/analyze/narrative` (supports `thinkingLevel`: `low|medium|high`; visual runs Decisions triage in parallel with graceful fallback)
 - `GET /api/subs/languages`
 - `POST /api/subs/search` | `POST /api/subs/search-stream` (NDJSON)
 - `POST /api/subs/preview` | `POST /api/subs/download` (raw bytes + `Content-Disposition`)
