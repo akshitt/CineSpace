@@ -1,7 +1,15 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-24T05:11:17.742Z",
+  "updatedAt": "2026-12-24T05:14:30.457Z",
   "items": [
+    {
+      "imdbId": "tt31378509",
+      "type": "movie",
+      "title": "Dune: Part Three",
+      "year": "2026",
+      "poster": "https://images.metahub.space/poster/small/tt31378509/img",
+      "viewedAt": "2026-12-24T05:14:30.457Z"
+    },
     {
       "imdbId": "tt33043892",
       "type": "series",
@@ -73,14 +81,6 @@
       "year": "2018",
       "poster": "https://images.metahub.space/poster/small/tt6712390/img",
       "viewedAt": "2026-12-16T14:32:25.112Z"
-    },
-    {
-      "imdbId": "tt31378509",
-      "type": "movie",
-      "title": "Dune: Part Three",
-      "year": "2026",
-      "poster": "https://images.metahub.space/poster/small/tt31378509/img",
-      "viewedAt": "2026-12-16T14:23:03.354Z"
     },
     {
       "imdbId": "tt10413648",
