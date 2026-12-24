@@ -8,3 +8,8 @@ ALLOWED_ORIGIN = "https://akshitt.github.io"
 DEFAULT_MODEL = "gemini-helium"
 GITHUB_REPO = "akshitt/CineSpace"
 GITHUB_DATA_BRANCH = "data"
+
+[[d1_databases]]
+binding = "PYQ_DB"
+database_name = "pyq-vault-rsi"
+database_id = "8ac809f7-ee99-4c71-874c-6e06bdcca0bd"

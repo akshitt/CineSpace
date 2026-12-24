@@ -11,6 +11,7 @@ Online movie & series companion (ratings, critic reviews, watchlist, subtitles, 
 - `docs/config.js` — Default `window.CINESPACE_API_BASE` pointing to the deployed Cloudflare Worker.
 - `worker/index.js`, `worker/wrangler.toml` — Cloudflare Worker router (`nodejs_compat`), CORS (`Access-Control-Expose-Headers: Content-Disposition`), per-IP rate limiting, Gemini proxy.
 - `worker/lib/github_db.js` — GitHub Contents API JSON client targeting the orphan `data` branch (in-isolate TTL cache + SHA conflict retry).
+- `worker/lib/pyq_va.js`, `worker/lib/pyq_rsi_db.js`, `worker/migrations/0001_pyq_rsi.sql` — PYQ Vault 6-pill Gemini VA generator, ephemeral multimodal image support, and 3-layer Cloudflare D1 (`PYQ_DB` / `pyq-vault-rsi`) RSI engine. See [RSI_ARCHITECTURE.md](./RSI_ARCHITECTURE.md).
 - `worker/lib/metadata.js` — IMDb Suggest, Cinemeta, TVMaze, Rotten Tomatoes, Letterboxd, Wikipedia, Guardian/RogerEbert critic reviews, and image proxy.
 - `worker/subtitles/` — Zero-key subtitle aggregator (7 providers: OpenSubtitles v3, Gestdown, Subf2m, TVsubtitles, YIFY, YTS-Subs, MovieSubtitles) + ZIP extraction.
 
