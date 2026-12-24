@@ -1739,16 +1739,39 @@
     const takeaway = $('frame-takeaway-line');
     if (takeaway) takeaway.textContent = narrative.plainEnglishTakeaway || '';
 
-    const posPct = Math.round(Math.max(0, Math.min(100, Number(narrative.currentFramePositionPct ?? 50))));
     const posBadge = $('frame-pos-badge');
-    if (posBadge) posBadge.textContent = `This frame · ~${posPct}% through`;
-
     const beats = Array.isArray(narrative.storyBeats) ? narrative.storyBeats : [];
     const curve = Array.isArray(narrative.tensionCurve) ? narrative.tensionCurve : [];
-    renderTensionCurve(curve, beats, posPct);
-    renderStoryBeats(beats);
-    renderCharacters(narrative.characters || []);
-    renderCitations(narrative.citations || [], narrative.searchQueries || []);
+    const chars = Array.isArray(narrative.characters) ? narrative.characters : [];
+    const isUnverified = Boolean(narrative.unverified)
+      || !narrative.identifiedTitle
+      || /^(unknown|unidentified)$/i.test(String(narrative.identifiedTitle).trim());
+
+    const curvePanel = posBadge?.closest('.panel');
+    const charsPanel = $('frame-characters-list')?.closest('.panel');
+    const citationsPanel = $('frame-citations-list')?.closest('.panel');
+
+    if (isUnverified || (!beats.length && !curve.length)) {
+      if (posBadge) posBadge.classList.add('hidden');
+      if (curvePanel) curvePanel.classList.add('hidden');
+    } else {
+      const posPct = Math.round(Math.max(0, Math.min(100, Number(narrative.currentFramePositionPct ?? 50))));
+      if (posBadge) {
+        posBadge.textContent = `This frame · ~${posPct}% through`;
+        posBadge.classList.remove('hidden');
+      }
+      if (curvePanel) curvePanel.classList.remove('hidden');
+      renderTensionCurve(curve, beats, posPct);
+      renderStoryBeats(beats);
+    }
+
+    if (charsPanel) charsPanel.classList.toggle('hidden', isUnverified || !chars.length);
+    if (!isUnverified && chars.length) renderCharacters(chars);
+
+    const cites = Array.isArray(narrative.citations) ? narrative.citations : [];
+    const queries = Array.isArray(narrative.searchQueries) ? narrative.searchQueries : [];
+    if (citationsPanel) citationsPanel.classList.toggle('hidden', !cites.length && !queries.length);
+    if (cites.length || queries.length) renderCitations(cites, queries);
 
     updateOpenTitleButton();
     applySpoilerMaskToDOM();

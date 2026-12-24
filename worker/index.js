@@ -1613,8 +1613,9 @@ export default {
           body.directorHint ? `Director/creator hint: ${body.directorHint}` : '',
           body.visualSummary ? `Visual description of the frame: ${body.visualSummary}` : '',
           'Return ONLY raw valid JSON (NO markdown code fences, NO prose outside JSON) with:',
-          'identifiedTitle, identifiedYear, identifiedType, episodeOrTimestamp, sceneContext (2-3 short sentences), spoilerText (1-2 short sentences), narrativeSignificance (1-2 short sentences), plainEnglishTakeaway (1 short sentence), pacingLabel (2-3 words), emotionalTone (2-3 words), currentFramePositionPct (0-100 accurate to where this scene sits in the episode/movie), characters (max 8 [{name, actor, roleInScene, arcNote, isSpoiler}]), storyBeats (5-7 ordered [{label, positionPct, tension, description, isCurrentFrame, isSpoiler}]), tensionCurve (10-12 points spanning 0-100 [{positionPct, tension, phase, label}]).',
-          'Mark EXACTLY ONE storyBeat with "isCurrentFrame": true matching currentFramePositionPct.',
+          'unverified (boolean), identifiedTitle, identifiedYear, identifiedType, episodeOrTimestamp, sceneContext (2-3 short sentences), spoilerText (1-2 short sentences), narrativeSignificance (1-2 short sentences), plainEnglishTakeaway (1 short sentence), pacingLabel (2-3 words), emotionalTone (2-3 words), currentFramePositionPct (0-100 accurate to where this scene sits in the episode/movie, or null if unverified), characters (max 8 [{name, actor, roleInScene, arcNote, isSpoiler}]), storyBeats (5-7 ordered [{label, positionPct, tension, description, isCurrentFrame, isSpoiler}]), tensionCurve (10-12 points spanning 0-100 [{positionPct, tension, phase, label}]).',
+          'CRITICAL ANTI-HALLUCINATION RULE: If you cannot confidently identify the EXACT real movie or TV show depicted in this frame and verify it with Google Search, DO NOT invent, guess, or write generic placeholder storyBeats, tensionCurve, characters, spoilerText, or currentFramePositionPct. Set "unverified": true, "identifiedTitle": "Unknown", empty arrays for characters/storyBeats/tensionCurve, empty strings for spoilerText/narrativeSignificance/plainEnglishTakeaway, and null for currentFramePositionPct.',
+          'When verified, mark EXACTLY ONE storyBeat with "isCurrentFrame": true matching currentFramePositionPct.',
           'Keep every string concise and beginner-friendly. Do NOT invent URLs inside JSON.'
         ].filter(Boolean).join('\n');
 
@@ -1648,17 +1649,18 @@ export default {
           return jsonResponse({
             narrative: {
               model,
+              unverified: true,
               identifiedTitle: String(body.titleHint || 'Unknown').trim(),
               identifiedYear: String(body.yearHint || '').trim(),
               identifiedType: String(body.typeHint || 'unknown').toLowerCase(),
               episodeOrTimestamp: '',
-              sceneContext: text.slice(0, 600) || 'Unable to retrieve structured narrative context for this frame.',
+              sceneContext: text.slice(0, 600) || 'Could not verify the exact movie or show for this frame from web search.',
               spoilerText: '',
               narrativeSignificance: '',
               plainEnglishTakeaway: '',
               pacingLabel: '',
               emotionalTone: '',
-              currentFramePositionPct: 50,
+              currentFramePositionPct: null,
               characters: [],
               storyBeats: [],
               tensionCurve: [],
@@ -1699,9 +1701,48 @@ export default {
           beats[closestIdx].isCurrentFrame = true;
         }
 
+        const rawTitle = String(parsed.identifiedTitle || body.titleHint || 'Unknown').trim();
+        const isUnknownTitle = !rawTitle || /^(unknown|unidentified|n\/a|none|untitled)$/i.test(rawTitle);
+        const rawChars = (Array.isArray(parsed.characters) ? parsed.characters : []).slice(0, 8).map((c) => ({
+          name: String(c?.name || 'Unknown').trim(),
+          actor: String(c?.actor || '').trim(),
+          roleInScene: String(c?.roleInScene || '').trim(),
+          arcNote: String(c?.arcNote || '').trim(),
+          isSpoiler: Boolean(c?.isSpoiler)
+        }));
+        const hasRealActor = rawChars.some((c) => c.actor && !/^(unknown|uncredited|n\/a)$/i.test(c.actor));
+        const hasNoProof = !body.titleHint && citations.length === 0 && !String(parsed.episodeOrTimestamp || '').trim() && !hasRealActor;
+        const isUnverified = isUnknownTitle || Boolean(parsed.unverified) || hasNoProof;
+
+        if (isUnverified) {
+          return jsonResponse({
+            narrative: {
+              model,
+              unverified: true,
+              identifiedTitle: isUnknownTitle ? 'Unknown' : rawTitle,
+              identifiedYear: isUnknownTitle ? '' : String(parsed.identifiedYear || body.yearHint || '').trim(),
+              identifiedType: String(parsed.identifiedType || body.typeHint || 'unknown').toLowerCase(),
+              episodeOrTimestamp: '',
+              sceneContext: 'Could not verify the exact movie or show for this frame from web search. Type the title above and re-run for real scene context, characters, and pacing.',
+              spoilerText: '',
+              narrativeSignificance: '',
+              plainEnglishTakeaway: '',
+              pacingLabel: '',
+              emotionalTone: '',
+              currentFramePositionPct: null,
+              characters: [],
+              storyBeats: [],
+              tensionCurve: [],
+              citations,
+              searchQueries
+            }
+          }, 200, cors);
+        }
+
         const narrative = {
           model,
-          identifiedTitle: String(parsed.identifiedTitle || body.titleHint || 'Unknown').trim(),
+          unverified: false,
+          identifiedTitle: rawTitle,
           identifiedYear: String(parsed.identifiedYear || body.yearHint || '').trim(),
           identifiedType: String(parsed.identifiedType || body.typeHint || 'unknown').toLowerCase(),
           episodeOrTimestamp: String(parsed.episodeOrTimestamp || '').trim(),
@@ -1712,13 +1753,7 @@ export default {
           pacingLabel: String(parsed.pacingLabel || '').trim(),
           emotionalTone: String(parsed.emotionalTone || '').trim(),
           currentFramePositionPct: framePos,
-          characters: (Array.isArray(parsed.characters) ? parsed.characters : []).slice(0, 8).map((c) => ({
-            name: String(c?.name || 'Unknown').trim(),
-            actor: String(c?.actor || '').trim(),
-            roleInScene: String(c?.roleInScene || '').trim(),
-            arcNote: String(c?.arcNote || '').trim(),
-            isSpoiler: Boolean(c?.isSpoiler)
-          })),
+          characters: rawChars,
           storyBeats: beats,
           tensionCurve: (Array.isArray(parsed.tensionCurve) ? parsed.tensionCurve : [])
             .map((p) => ({
