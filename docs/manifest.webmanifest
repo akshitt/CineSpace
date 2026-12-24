@@ -1,22 +1,71 @@
 {
+  "id": "/CineSpace/",
   "name": "CineSpace",
   "short_name": "CineSpace",
-  "description": "Ratings, critic reviews, watchlist, subtitles, and film frame analyzer.",
+  "description": "Online ratings, critic reviews, watchlist, subtitles, and film frame analyzer.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
+  "orientation": "any",
   "background_color": "#0d0b14",
   "theme_color": "#0d0b14",
+  "categories": ["entertainment", "utilities"],
   "icons": [
     {
       "src": "./icon-192.png",
       "sizes": "192x192",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any"
     },
     {
       "src": "./icon-256.png",
       "sizes": "256x256",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Home",
+      "short_name": "Home",
+      "description": "Browse movies, series, and watchlist",
+      "url": "./#home",
+      "icons": [{ "src": "./icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Frame Analyzer",
+      "short_name": "Analyze",
+      "description": "Analyze a movie or show frame",
+      "url": "./#frames",
+      "icons": [{ "src": "./icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "./screenshots/wide.png",
+      "sizes": "1280x800",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "CineSpace desktop view"
+    },
+    {
+      "src": "./screenshots/narrow.png",
+      "sizes": "390x844",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "CineSpace mobile view"
     }
   ]
 }

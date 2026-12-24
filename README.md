@@ -59,3 +59,7 @@ Update `docs/config.js` with the deployed `*.workers.dev` URL if it changes.
 - **Zero-key subtitle providers only:** Do not add `opensubtitlesOfficial.js` or `subdl.js` to `worker/subtitles/providers/`.
 - **No local/diary features:** Keep `docs/` free of local folder scanning, Explorer reveal, Diary/Letterboxd RSS import, `/api/open-chrome`, and `/api/events`.
 - **Syntax check (Windows PowerShell):** `node --check docs/app.js; node --check docs/subtitles.js; node --check docs/frames.js; node --check docs/config.js`.
+
+## PWA Setup (Online-Only)
+- `docs/manifest.webmanifest`, `docs/sw.js`, `docs/icon-{192,256,512}.png`, `docs/icon-maskable-512.png`, `docs/apple-touch-icon.png`, and `docs/screenshots/{wide,narrow}.png` enable mobile + desktop standalone install with Chrome Richer Install UI (`orientation: "any"`, `id: "/CineSpace/"`, shortcuts `#home` / `#frames`).
+- `docs/sw.js` is strictly **network-only** (zero CacheStorage data on device), purges any legacy caches on `activate`, and powers the Settings → **Install App** row, iOS Add-to-Home-Screen modal, dynamic `theme-color` sync, and **Update ready → Reload** toast.

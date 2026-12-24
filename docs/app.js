@@ -148,6 +148,10 @@
       root.style.setProperty('--theme-glow', `hsla(${hue}, 65%, 68%, 0.24)`);
       root.style.setProperty('--theme-on-primary', `hsl(${hue}, 28%, 11%)`);
     }
+    const tcMeta = document.getElementById('theme-color-meta');
+    if (tcMeta) {
+      tcMeta.setAttribute('content', state.themeMode === 'light' ? `hsl(${hue}, 24%, 96.5%)` : `hsl(${hue}, 22%, 10.5%)`);
+    }
   }
 
   function setThemeMode(mode, persist = true) {
@@ -1459,4 +1463,93 @@
       window.ShowFrames?.onOpen?.();
     });
   });
+
+  // ---- Online-Only PWA Install & Update Flow ----
+  (function initPwa() {
+    const isStandalone = () =>
+      Boolean((window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true);
+    const isIos = /iPhone|iPad|iPod/i.test(navigator.userAgent || '') && !window.MSStream;
+    const isIosSafari = isIos && /Safari/i.test(navigator.userAgent || '') && !/CriOS|FxiOS|EdgiOS/i.test(navigator.userAgent || '');
+
+    const installGroup = document.getElementById('pwa-install-group');
+    const installBtn = document.getElementById('pwa-install-btn');
+    const iosModal = document.getElementById('ios-install-modal');
+    const syncModal = document.getElementById('sync-modal');
+    let deferredPrompt = null;
+
+    if (installGroup && isIosSafari && !isStandalone()) {
+      installGroup.classList.remove('hidden');
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      if (installGroup && !isStandalone()) installGroup.classList.remove('hidden');
+    });
+
+    window.addEventListener('appinstalled', () => {
+      deferredPrompt = null;
+      if (installGroup) installGroup.classList.add('hidden');
+    });
+
+    if (installBtn) {
+      installBtn.addEventListener('click', async () => {
+        if (deferredPrompt) {
+          deferredPrompt.prompt();
+          const res = await deferredPrompt.userChoice.catch(() => null);
+          if (res && res.outcome === 'accepted' && installGroup) installGroup.classList.add('hidden');
+          deferredPrompt = null;
+        } else if (isIosSafari && iosModal) {
+          if (syncModal) { syncModal.classList.add('hidden'); syncModal.setAttribute('aria-hidden', 'true'); }
+          iosModal.classList.remove('hidden');
+          iosModal.setAttribute('aria-hidden', 'false');
+        }
+      });
+    }
+
+    const closeIosModal = () => {
+      if (!iosModal) return;
+      iosModal.classList.add('hidden');
+      iosModal.setAttribute('aria-hidden', 'true');
+    };
+    document.querySelectorAll('[data-close="ios-install"]').forEach((el) => el.addEventListener('click', closeIosModal));
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeIosModal(); });
+
+    const toast = document.getElementById('sw-update-toast');
+    const reloadBtn = document.getElementById('sw-update-reload-btn');
+    const dismissBtn = document.getElementById('sw-update-dismiss-btn');
+    let waitingWorker = null;
+    let refreshing = false;
+
+    const showUpdateToast = (worker) => {
+      waitingWorker = worker;
+      if (toast) toast.classList.remove('hidden');
+    };
+
+    dismissBtn?.addEventListener('click', () => toast?.classList.add('hidden'));
+    reloadBtn?.addEventListener('click', () => {
+      if (waitingWorker) waitingWorker.postMessage({ type: 'SKIP_WAITING' });
+      else location.reload();
+    });
+
+    if ('serviceWorker' in navigator && /^https?:$/i.test(location.protocol)) {
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (refreshing) return;
+        refreshing = true;
+        location.reload();
+      });
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').then((reg) => {
+          if (reg.waiting && navigator.serviceWorker.controller) showUpdateToast(reg.waiting);
+          reg.addEventListener('updatefound', () => {
+            const nw = reg.installing;
+            if (!nw) return;
+            nw.addEventListener('statechange', () => {
+              if (nw.state === 'installed' && navigator.serviceWorker.controller) showUpdateToast(nw);
+            });
+          });
+        }).catch(() => {});
+      });
+    }
+  })();
 })();

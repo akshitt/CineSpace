@@ -2,14 +2,19 @@
 <html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>CineSpace — Watchlist, Ratings, Subtitles &amp; Frame Analyzer</title>
+  <meta name="description" content="Online ratings, critic reviews, watchlist, subtitles, and film frame analyzer." />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="CineSpace" />
   <link rel="icon" href="./favicon.ico" sizes="any" />
   <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png" />
   <link rel="icon" type="image/png" sizes="16x16" href="./favicon-16.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
   <link rel="manifest" href="./manifest.webmanifest" />
-  <meta name="theme-color" content="#0d0b14" />
+  <meta name="theme-color" content="#0d0b14" id="theme-color-meta" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
@@ -617,6 +622,18 @@
           </div>
         </div>
 
+        <div class="form-group hidden" id="pwa-install-group">
+          <label>App</label>
+          <button id="pwa-install-btn" class="nav-btn pwa-install-row-btn" type="button">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3v12" />
+              <polyline points="7 10 12 15 17 10" />
+              <path d="M5 20h14" />
+            </svg>
+            <span>Install App</span>
+          </button>
+        </div>
+
         <hr class="modal-divider" />
 
         <div class="form-group">
@@ -646,6 +663,30 @@
         </div>
       </div>
     </div>
+  </div>
+
+  <!-- iOS Add to Home Screen Hint Modal -->
+  <div id="ios-install-modal" class="modal hidden" aria-hidden="true">
+    <div class="drawer-backdrop" data-close="ios-install"></div>
+    <div class="modal-card" style="max-width:400px;">
+      <div class="drawer-head">
+        <h2>Install CineSpace</h2>
+        <button class="icon-btn" data-close="ios-install" type="button" aria-label="Close">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p style="margin:0 0 10px;line-height:1.55;">Tap the <strong>Share</strong> icon in Safari, then choose <strong>Add to Home Screen</strong>.</p>
+        <p style="margin:0;color:var(--text-muted);font-size:0.86rem;">Runs fully online with no app data cached on your device.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Service Worker Update Toast -->
+  <div id="sw-update-toast" class="sw-update-toast hidden" role="status" aria-live="polite">
+    <span>Update ready</span>
+    <button id="sw-update-reload-btn" class="sw-update-btn" type="button">Reload</button>
+    <button id="sw-update-dismiss-btn" class="sw-update-dismiss" type="button" aria-label="Dismiss">×</button>
   </div>
 
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
