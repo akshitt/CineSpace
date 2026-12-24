@@ -28,7 +28,7 @@ const AVAILABLE_MODELS = [
 
 const DEFAULT_MODEL = 'gemini-helium';
 const DEFAULT_DECISION_MODEL = 'gemini-decision-1';
-const DECISION_CONFIDENCE_THRESHOLD = 0.45;
+const DECISION_CONFIDENCE_THRESHOLD = 0.0;
 const WATCHLIST_FILE = 'watchlist.json';
 const HISTORY_FILE = 'history.json';
 const FRAMES_FILE = 'frames.json';
@@ -345,110 +345,217 @@ const FRAME_TRIAGE_LABELS = {
   detected_type: {
     movie: 'movie',
     series: 'series',
-    animation: 'animation',
+    animation_2d: '2D animation',
+    animation_3d: '3D animation',
+    anime: 'anime',
+    stop_motion: 'stop-motion',
     documentary: 'documentary',
+    short_film: 'short film',
+    music_video: 'music video',
+    archival: 'archival',
     unknown: 'unknown'
   },
   shot_scale: {
+    macro_insert: 'Macro / Insert',
     extreme_closeup: 'Extreme Close-Up',
+    choker_closeup: 'Choker Close-Up',
     closeup: 'Close-Up',
     medium_closeup: 'Medium Close-Up',
+    cowboy_shot: 'Cowboy / Medium-Long',
     medium: 'Medium Shot',
     medium_wide: 'Medium-Wide',
+    two_shot: 'Two-Shot',
+    full_shot: 'Full Shot',
     wide: 'Wide Shot',
-    extreme_wide: 'Extreme Wide'
+    long_shot: 'Long Shot',
+    extreme_wide: 'Extreme Wide',
+    establishing: 'Establishing Shot'
   },
   key_direction: {
     front_flat: 'Front key',
+    paramount_butterfly: 'Butterfly / paramount',
+    rembrandt_left: 'Rembrandt left',
+    rembrandt_right: 'Rembrandt right',
     three_quarter_left: 'Three-quarter left',
     three_quarter_right: 'Three-quarter right',
-    side_split: 'Side / split light',
+    side_split_left: 'Split light (left)',
+    side_split_right: 'Split light (right)',
+    rim_edge: 'Rim / edge light',
     directly_behind: 'Directly behind subject',
     overhead_top: 'Top / overhead',
-    underlight: 'Bottom / underlight'
+    underlight: 'Bottom / underlight',
+    cross_lit: 'Cross-lit dual key',
+    practical_motivated: 'Motivated practical',
+    bounce_fill: 'Soft bounce fill'
   },
   contrast_ratio: {
+    ultra_flat_1_1: 'Flat (1.5:1)',
     low_2_1: 'Low (2:1)',
+    soft_3_1: 'Soft (3:1)',
     medium_4_1: 'Balanced (4:1)',
+    dramatic_6_1: 'Dramatic (6:1)',
     high_8_1: 'High (8:1)',
-    extreme_12_1: 'Extreme (12:1)'
+    extreme_12_1: 'Extreme (12:1)',
+    silhouette_16_1: 'Silhouette (16:1+)'
   },
   focal_length: {
-    ultra_wide: '16–24mm',
+    fisheye_12: '8–14mm Fisheye',
+    ultra_wide: '16–20mm Ultra-Wide',
+    wide_24: '24mm Wide',
     wide_28_35: '28–35mm',
     normal_40_50: '40–50mm',
-    short_tele: '65–85mm',
-    telephoto: '100–200mm'
+    portrait_65: '65mm',
+    short_tele: '75–85mm',
+    telephoto_100: '100–135mm',
+    super_tele: '150–300mm'
   },
   aperture: {
-    wide_open: 'f/1.4–2.0',
+    ultra_fast: 'f/1.2–1.4',
+    wide_open: 'f/1.8–2.0',
     fast_mid: 'f/2.0–2.8',
+    sweet_spot: 'f/2.8–4.0',
     balanced: 'f/4.0–5.6',
-    deep: 'f/8.0–11'
+    stopped_down: 'f/5.6–8.0',
+    deep: 'f/8.0–11',
+    pinhole_deep: 'f/16–22'
   },
   camera_angle: {
     eye_level: 'Eye Level',
+    shoulder_level: 'Shoulder Level',
+    hip_level: 'Hip Level',
+    knee_level: 'Knee Level',
+    ground_level: 'Ground Level',
+    worm_eye: "Worm's Eye",
     low_angle: 'Low Angle',
+    hero_low: 'Hero Low Angle',
     high_angle: 'High Angle',
+    dutch_subtle: 'Subtle Dutch Tilt',
     dutch_angle: 'Dutch Angle',
-    overhead: 'Overhead',
-    over_the_shoulder: 'Over-the-Shoulder'
+    overhead: 'Overhead / Top-Down',
+    aerial_drone: 'Aerial / Bird-Eye',
+    over_the_shoulder: 'Over-the-Shoulder',
+    pov_subjective: 'POV / Subjective'
   },
   lighting_style: {
     high_key: 'High-Key',
     low_key: 'Low-Key',
     chiaroscuro: 'Chiaroscuro',
+    tenebrism: 'Tenebrism',
     silhouette: 'Silhouette',
+    silhouette_backlight: 'Silhouette Backlight',
     natural_daylight: 'Natural Daylight',
-    neon_cyberpunk: 'Neon / Stylized',
+    overcast_diffused: 'Overcast Soft',
+    dappled_foliage: 'Dappled Natural',
     golden_hour: 'Golden Hour',
-    backlit: 'Backlit'
+    blue_hour: 'Blue Hour',
+    magic_hour: 'Magic Hour',
+    neon_cyberpunk: 'Neon / Cyberpunk',
+    sodium_vapor: 'Sodium Vapor Night',
+    fluorescent_practical: 'Fluorescent Practical',
+    candle_firelight: 'Candle / Firelight',
+    moonlit_night: 'Moonlit Night',
+    backlit_haze: 'Hazy Backlight',
+    volumetric_godrays: 'Volumetric Rays',
+    motivated_window: 'Window Key',
+    noir_venetian: 'Noir Venetian Blinds',
+    harsh_midday: 'Harsh Midday Sun'
   },
   lighting_mood: {
     warm_nostalgic: 'Warm Nostalgic',
-    cold_tense: 'Cold Tense',
-    moody_noir: 'Moody Noir',
-    eerie_horror: 'Eerie Suspense',
-    vibrant_energetic: 'Vibrant Energetic',
-    melancholic: 'Quiet Melancholic',
+    sunlit_joy: 'Sunlit Optimism',
     serene_romantic: 'Soft Romantic',
-    stark_clinical: 'Stark Clinical'
+    dreamy_ethereal: 'Dreamy Ethereal',
+    intimate_tender: 'Intimate Tender',
+    quiet_exhaustion: 'Quiet Exhaustion',
+    melancholic: 'Quiet Melancholic',
+    loneliness_isolated: 'Stark Isolation',
+    bittersweet: 'Bittersweet Dusk',
+    cold_tense: 'Cold Tense',
+    paranoid_thriller: 'Paranoid Tension',
+    moody_noir: 'Moody Noir',
+    brooding_dread: 'Brooding Dread',
+    eerie_horror: 'Eerie Suspense',
+    oppressive_claustro: 'Oppressive Weight',
+    stark_clinical: 'Stark Clinical',
+    bleak_dystopian: 'Bleak Dystopian',
+    gritty_raw: 'Gritty Raw',
+    electric_chaos: 'Electric Chaos',
+    vibrant_energetic: 'Vibrant Energetic',
+    surreal_uncanny: 'Surreal Uncanny',
+    mythic_grand: 'Mythic Grandeur'
   },
   lighting_quality: {
+    razor_hard: 'Razor-hard specular',
     hard_directional: 'Hard directional',
-    soft_diffused: 'Soft diffused',
+    crisp_shaped: 'Shaped dramatic',
     mixed_contrast: 'Mixed contrast',
-    flat_ambient: 'Flat ambient'
+    feathered_soft: 'Feathered wrap',
+    soft_diffused: 'Soft diffused',
+    overcast_backlight: 'Soft overcast backlight',
+    bounced_ambient: 'Bounced ambient',
+    flat_ambient: 'Flat ambient',
+    hazy_atmospheric: 'Hazy atmospheric'
   },
   color_harmony: {
     monochromatic: 'Monochromatic',
+    grayscale_noir: 'Black & White',
+    sepia_warm: 'Sepia / Aged',
     analogous: 'Analogous',
+    analogous_warm: 'Warm Analogous',
+    analogous_cool: 'Cool Analogous',
     complementary: 'Complementary',
     teal_and_orange: 'Teal & Orange',
-    triadic: 'Triadic',
+    amber_and_slate: 'Amber & Slate',
+    green_and_magenta: 'Green & Magenta',
+    red_and_cyan: 'Red & Cyan',
     split_complementary: 'Split-Complementary',
-    desaturated_neutral: 'Desaturated Neutral'
+    triadic: 'Triadic',
+    tetradic: 'Tetradic / Rich',
+    pastel_muted: 'Muted Pastel',
+    desaturated_neutral: 'Desaturated Neutral',
+    bleach_bypass: 'Bleach Bypass',
+    acid_neon: 'Saturated Neon'
   },
   composition_style: {
     rule_of_thirds: 'Rule of Thirds',
+    golden_ratio: 'Golden Ratio',
     center_symmetry: 'Center Symmetry',
+    one_point_perspective: 'One-Point Perspective',
     leading_lines: 'Leading Lines',
+    converging_corridor: 'Converging Corridor',
     framing_within_frame: 'Frame in Frame',
+    doorway_silhouette: 'Threshold Framing',
     negative_space: 'Negative Space',
-    diagonal_dynamic: 'Dynamic Diagonal'
+    short_siding: 'Short-Siding',
+    diagonal_dynamic: 'Dynamic Diagonal',
+    triangular_grouping: 'Triangular Blocking',
+    layered_depth: 'Deep Layered Staging',
+    dirty_foreground: 'Dirty Foreground',
+    split_diopter_feel: 'Dual-Plane Balance',
+    minimalist_flat: 'Minimalist Tableau',
+    off_balance_tension: 'Off-Balance Tension'
   },
   depth_of_field: {
     razor_shallow: 'Razor shallow',
+    very_shallow: 'Very shallow',
     shallow: 'Shallow',
-    moderate: 'Moderate',
-    deep_focus: 'Deep focus'
+    medium_shallow: 'Soft separation',
+    moderate: 'Moderate depth',
+    extended: 'Extended depth',
+    deep_focus: 'Deep focus',
+    hyperfocal_pan: 'Pan-focus crisp'
   },
   aspect_ratio: {
+    ultra_panavision_276: '2.76:1 Ultra Panavision',
     scope_239: '2.39:1 Scope',
+    cinema_220: '2.20:1 70mm',
     univisium_200: '2.00:1 Univisium',
     flat_185: '1.85:1 Flat',
     standard_178: '1.78:1 (16:9)',
+    european_166: '1.66:1 European',
     academy_133: '1.33:1 Academy',
+    vintage_119: '1.19:1 Movietone',
+    square_100: '1.00:1 Square',
     vertical_cropped: 'Vertical / Cropped'
   },
   recommended_thinking: {
@@ -457,6 +564,12 @@ const FRAME_TRIAGE_LABELS = {
     high: 'high'
   }
 };
+
+function makeCriteria(labelMap) {
+  const out = {};
+  for (const [k, v] of Object.entries(labelMap)) out[k] = v;
+  return out;
+}
 
 function buildFrameTriageQuestions() {
   return {
@@ -470,168 +583,73 @@ function buildFrameTriageQuestions() {
     },
     detected_type: {
       type: 'choice',
-      instructions: 'What media format best matches this frame?',
-      criteria: {
-        movie: 'Feature film still, typically cinematic framing and color grade.',
-        series: 'Live-action television or streaming series episode frame.',
-        animation: '2D, 3D, stop-motion, or anime frame.',
-        documentary: 'Real-world documentary, archival, or interview footage.',
-        unknown: 'Cannot tell from this frame alone.'
-      }
+      instructions: 'Choose the most accurate media format for this frame.',
+      criteria: makeCriteria(FRAME_TRIAGE_LABELS.detected_type)
     },
     shot_scale: {
       type: 'choice',
-      instructions: 'Which camera shot scale describes this frame?',
-      criteria: {
-        extreme_closeup: 'Tight detail of eyes, hand, or small object.',
-        closeup: 'Subject face or head fills most of the frame.',
-        medium_closeup: 'Chest or shoulders up.',
-        medium: 'Waist up or small group conversation.',
-        medium_wide: 'Full body or knees-up with readable surrounding room.',
-        wide: 'Full bodies and substantial surrounding environment.',
-        extreme_wide: 'Landscape, cityscape, or tiny distant figures.'
-      }
-    },
-    key_direction: {
-      type: 'choice',
-      instructions: 'Where is the dominant key light coming from relative to the subject?',
-      criteria: {
-        front_flat: 'From near the camera axis lighting the face evenly.',
-        three_quarter_left: 'Angled from camera-left side.',
-        three_quarter_right: 'Angled from camera-right side.',
-        side_split: 'Strong 90-degree side light splitting lit and shadow halves.',
-        directly_behind: 'Behind the subject creating backlight or silhouette.',
-        overhead_top: 'Directly from above (ceiling fixture, noon sun).',
-        underlight: 'From below the subject face.'
-      }
-    },
-    contrast_ratio: {
-      type: 'choice',
-      instructions: 'Classify the visual key-to-shadow contrast ratio.',
-      criteria: {
-        low_2_1: 'Low (2:1) — bright, even fill and soft shallow shadows.',
-        medium_4_1: 'Balanced (4:1) — natural cinematic modeling.',
-        high_8_1: 'High (8:1) — deep dramatic shadows and bright highlights.',
-        extreme_12_1: 'Extreme (12:1) — crushing blacks or pure silhouette contrast.'
-      }
-    },
-    focal_length: {
-      type: 'choice',
-      instructions: 'Estimate the equivalent full-frame focal length of the lens.',
-      criteria: {
-        ultra_wide: '16–24mm — expansive space, noticeable edge distortion.',
-        wide_28_35: '28–35mm — wide room context with natural perspective.',
-        normal_40_50: '40–50mm — human-eye natural perspective.',
-        short_tele: '65–85mm — flattering compression for portraits/mediums.',
-        telephoto: '100–200mm — strong background compression and flat planes.'
-      }
-    },
-    aperture: {
-      type: 'choice',
-      instructions: 'Estimate the likely shooting aperture based on background blur.',
-      criteria: {
-        wide_open: 'f/1.4–2.0 — very creamy bokeh, razor-thin focus.',
-        fast_mid: 'f/2.0–2.8 — clear subject separation, soft background.',
-        balanced: 'f/4.0–5.6 — clean subject with readable environment.',
-        deep: 'f/8.0–11 — sharp foreground through distant background.'
-      }
+      instructions: 'Choose the exact camera shot scale framing the subject.',
+      criteria: makeCriteria(FRAME_TRIAGE_LABELS.shot_scale)
     },
     camera_angle: {
       type: 'choice',
-      instructions: 'What is the primary camera angle?',
-      criteria: {
-        eye_level: 'Neutral angle aligned with the subject eye line.',
-        low_angle: 'Camera looks upward at the subject.',
-        high_angle: 'Camera looks downward at the subject.',
-        dutch_angle: 'Noticeably tilted horizon line.',
-        overhead: 'Top-down or bird-eye perspective.',
-        over_the_shoulder: 'Framed behind one character shoulder facing another.'
-      }
+      instructions: 'Choose the primary camera angle and elevation.',
+      criteria: makeCriteria(FRAME_TRIAGE_LABELS.camera_angle)
+    },
+    key_direction: {
+      type: 'choice',
+      instructions: 'Choose where the dominant key light originates relative to the subject.',
+      criteria: makeCriteria(FRAME_TRIAGE_LABELS.key_direction)
+    },
+    contrast_ratio: {
+      type: 'choice',
+      instructions: 'Choose the closest key-to-shadow contrast ratio.',
+      criteria: makeCriteria(FRAME_TRIAGE_LABELS.contrast_ratio)
+    },
+    focal_length: {
+      type: 'choice',
+      instructions: 'Estimate the equivalent full-frame lens focal length range.',
+      criteria: makeCriteria(FRAME_TRIAGE_LABELS.focal_length)
+    },
+    aperture: {
+      type: 'choice',
+      instructions: 'Estimate the likely shooting aperture range from background separation.',
+      criteria: makeCriteria(FRAME_TRIAGE_LABELS.aperture)
     },
     lighting_style: {
       type: 'choice',
-      instructions: 'Which lighting style dominates this frame?',
-      criteria: {
-        high_key: 'Bright, even illumination with minimal harsh shadows.',
-        low_key: 'Predominantly dark scene with strong shadow areas.',
-        chiaroscuro: 'Dramatic high-contrast interplay of bright light and deep shadow.',
-        silhouette: 'Subject is dark outline against a much brighter background.',
-        natural_daylight: 'Motivated outdoor or window daylight.',
-        neon_cyberpunk: 'Saturated artificial neon, magenta, cyan, or club lighting.',
-        golden_hour: 'Warm low-angle sunrise or sunset glow.',
-        backlit: 'Strong light source behind the subject creating rim glow or haze.'
-      }
+      instructions: 'Choose the single best cinematography lighting style.',
+      criteria: makeCriteria(FRAME_TRIAGE_LABELS.lighting_style)
     },
     lighting_mood: {
       type: 'choice',
-      instructions: 'Which 2-word emotional mood best fits the lighting?',
-      criteria: {
-        warm_nostalgic: 'Warm amber tones evoking comfort or memory.',
-        cold_tense: 'Cool blues/greens creating tension or detachment.',
-        moody_noir: 'Brooding, shadowy, mysterious atmosphere.',
-        eerie_horror: 'Unsettling, ominous, or suspenseful shadows.',
-        vibrant_energetic: 'Punchy, lively, saturated color energy.',
-        melancholic: 'Muted, understated, reflective or sad tone.',
-        serene_romantic: 'Soft, gentle, calm, or intimate glow.',
-        stark_clinical: 'Harsh, neutral, sterile, or bureaucratic look.'
-      }
+      instructions: 'Choose the 2-word emotional mood that best matches the lighting and tone.',
+      criteria: makeCriteria(FRAME_TRIAGE_LABELS.lighting_mood)
     },
     lighting_quality: {
       type: 'choice',
-      instructions: 'How would you classify the shadow edge quality?',
-      criteria: {
-        hard_directional: 'Crisp, sharp-edged shadows from a small or direct light.',
-        soft_diffused: 'Smooth, gradual shadow falloff.',
-        mixed_contrast: 'Both soft ambient fill and distinct harder accents.',
-        flat_ambient: 'Minimal directional shadows; evenly lit.'
-      }
+      instructions: 'Choose the shadow edge and diffusion quality of the light.',
+      criteria: makeCriteria(FRAME_TRIAGE_LABELS.lighting_quality)
     },
     color_harmony: {
       type: 'choice',
-      instructions: 'Which color harmony scheme best matches the palette?',
-      criteria: {
-        monochromatic: 'Variations of one dominant hue.',
-        analogous: 'Neighboring hues on the color wheel.',
-        complementary: 'Two opposing hues creating contrast.',
-        teal_and_orange: 'Classic warm skin/amber vs cool teal/cyan shadows.',
-        triadic: 'Three balanced hues spaced around the color wheel.',
-        split_complementary: 'One base hue paired with two colors adjacent to its opposite.',
-        desaturated_neutral: 'Muted greys, blacks, whites, or earthy neutrals.'
-      }
+      instructions: 'Choose the dominant color grading harmony scheme.',
+      criteria: makeCriteria(FRAME_TRIAGE_LABELS.color_harmony)
     },
     composition_style: {
       type: 'choice',
-      instructions: 'Which primary composition structure organizes this frame?',
-      criteria: {
-        rule_of_thirds: 'Key subject aligned on off-center thirds intersections.',
-        center_symmetry: 'Centered subject or strong bilateral symmetry.',
-        leading_lines: 'Architecture, roads, or geometry pulling eyes to the subject.',
-        framing_within_frame: 'Doorway, window, arch, or objects framing the subject.',
-        negative_space: 'Subject isolated within large empty space.',
-        diagonal_dynamic: 'Strong diagonal lines conveying motion or tension.'
-      }
+      instructions: 'Choose the primary composition structure organizing this frame.',
+      criteria: makeCriteria(FRAME_TRIAGE_LABELS.composition_style)
     },
     depth_of_field: {
       type: 'choice',
-      instructions: 'How deep is the apparent focus plane?',
-      criteria: {
-        razor_shallow: 'Background dissolves into heavy bokeh; tiny focus sliver.',
-        shallow: 'Subject sharp with clearly softened background.',
-        moderate: 'Subject and nearby midground readable; distant BG soft.',
-        deep_focus: 'Foreground, midground, and background all relatively sharp.'
-      }
+      instructions: 'Choose the apparent depth of field focus plane.',
+      criteria: makeCriteria(FRAME_TRIAGE_LABELS.depth_of_field)
     },
     aspect_ratio: {
       type: 'choice',
       instructions: 'Estimate the visible image aspect ratio.',
-      criteria: {
-        scope_239: 'Ultra-wide anamorphic ~2.35–2.40:1.',
-        univisium_200: 'Modern streaming wide ~2.00:1.',
-        flat_185: 'Standard theatrical ~1.85:1.',
-        standard_178: 'Widescreen TV ~16:9.',
-        academy_133: 'Classic boxy ~4:3.',
-        vertical_cropped: 'Portrait, square, or heavily cropped still.'
-      }
+      criteria: makeCriteria(FRAME_TRIAGE_LABELS.aspect_ratio)
     },
     recommended_thinking: {
       type: 'choice',
@@ -769,7 +787,6 @@ const VISUAL_SCHEMA = {
   properties: {
     detectedTitle: { type: 'STRING' },
     detectedYear: { type: 'STRING' },
-    detectedType: { type: 'STRING' },
     confidence: { type: 'STRING' },
     sceneSummary: { type: 'STRING' },
     colors: {
@@ -787,16 +804,14 @@ const VISUAL_SCHEMA = {
     },
     colorHarmony: {
       type: 'OBJECT',
-      properties: { type: { type: 'STRING' }, explanation: { type: 'STRING' } },
-      required: ['type', 'explanation']
+      properties: { explanation: { type: 'STRING' } },
+      required: ['explanation']
     },
     composition: {
       type: 'OBJECT',
       properties: {
-        style: { type: 'STRING' },
         techniques: { type: 'ARRAY', items: { type: 'STRING' } },
         framing: { type: 'STRING' },
-        aspectRatioEstimate: { type: 'STRING' },
         depthLayers: { type: 'ARRAY', items: { type: 'STRING' } },
         focalPoint: {
           type: 'OBJECT',
@@ -805,38 +820,28 @@ const VISUAL_SCHEMA = {
         },
         note: { type: 'STRING' }
       },
-      required: ['style', 'techniques', 'framing', 'aspectRatioEstimate', 'depthLayers', 'focalPoint', 'note']
+      required: ['techniques', 'framing', 'depthLayers', 'focalPoint', 'note']
     },
     lighting: {
       type: 'OBJECT',
       properties: {
-        style: { type: 'STRING' },
-        mood: { type: 'STRING' },
-        keyDirection: { type: 'STRING' },
-        contrastRatio: { type: 'STRING' },
         colorTemperature: { type: 'STRING' },
-        quality: { type: 'STRING' },
         practicalSources: { type: 'ARRAY', items: { type: 'STRING' } },
         note: { type: 'STRING' }
       },
-      required: ['style', 'mood', 'keyDirection', 'contrastRatio', 'colorTemperature', 'quality', 'practicalSources', 'note']
+      required: ['colorTemperature', 'practicalSources', 'note']
     },
     lensSpecs: {
       type: 'OBJECT',
       properties: {
-        focalLengthEstimate: { type: 'STRING' },
-        apertureEstimate: { type: 'STRING' },
-        depthOfField: { type: 'STRING' },
-        shotScale: { type: 'STRING' },
-        cameraAngle: { type: 'STRING' },
         cameraMovementCues: { type: 'STRING' },
         filmLookEstimate: { type: 'STRING' },
         note: { type: 'STRING' }
       },
-      required: ['focalLengthEstimate', 'apertureEstimate', 'depthOfField', 'shotScale', 'cameraAngle', 'cameraMovementCues', 'filmLookEstimate', 'note']
+      required: ['cameraMovementCues', 'filmLookEstimate', 'note']
     }
   },
-  required: ['detectedTitle', 'detectedYear', 'detectedType', 'confidence', 'sceneSummary', 'colors', 'colorHarmony', 'composition', 'lighting', 'lensSpecs']
+  required: ['detectedTitle', 'detectedYear', 'confidence', 'sceneSummary', 'colors', 'colorHarmony', 'composition', 'lighting', 'lensSpecs']
 };
 
 export default {
@@ -1185,16 +1190,17 @@ export default {
         if (body.typeHint) hintLines.push(`Media type hint: ${body.typeHint}`);
 
         const prompt = [
-          'You are a friendly film analyst writing for a casual movie fan / beginner.',
-          'Analyze this movie or TV show frame strictly from what is visible.',
-          hintLines.length ? hintLines.join('\n') : 'No title provided; detect it if recognizable or use "Unknown".',
-          'CRITICAL STYLE RULES: Short, scannable, beginner-friendly UI labels — NEVER paragraphs, NEVER think out loud.',
-          '- colors: 5 to 6 prominent colors ordered by share. Short 2-word names, exact #RRGGBB hex WITH leading "#" matching the actual pixels (never repeat the same hex), integer percentage summing near 100, role ("dominant", "secondary", "accent", "shadow", "highlight").',
-          '- colorHarmony: type + 1 short plain-English sentence (max 16 words).',
-          '- composition: style (2-4 words), techniques (2-4 short pills), framing (max 10 words), aspectRatioEstimate, depthLayers (3 short chips FG/MG/BG), focalPoint (x, y, max 6 words), note (max 15 words).',
-          '- lighting: style (2-4 words), mood (2 WORDS MAX), keyDirection (2-4 words), contrastRatio (e.g. "High (8:1)"), colorTemperature (e.g. "Warm 3200K + Cool 6500K"), quality (2-4 words), practicalSources (2-3 short tags), note (max 15 words).',
-          '- lensSpecs: focalLengthEstimate (e.g. "35–50mm"), apertureEstimate (e.g. "f/2.0–2.8"), depthOfField (1-3 words), shotScale (1-3 words), cameraAngle (1-2 words), cameraMovementCues (2-3 words), filmLookEstimate (2-3 words), note (max 14 words).'
-        ].join('\n');
+          'Analyze this movie or TV frame strictly from visible pixels. Output ONLY the open-ended descriptive fields in JSON (classified labels like shot scale, angle, lighting style, mood, aperture, focal length, contrast, harmony, composition style, aspect ratio are handled separately).',
+          hintLines.length ? hintLines.join('
+') : 'No title hint; identify if recognizable or use "Unknown".',
+          'Keep every value concise and beginner-friendly:',
+          '- colors: 5-6 prominent colors ordered by share (2-word name, exact #RRGGBB hex, integer %, role).',
+          '- colorHarmony.explanation: 1 sentence (max 16 words).',
+          '- composition: techniques (2-4 short pills), framing (max 10 words), depthLayers (3 chips FG/MG/BG), focalPoint (x, y, max 6 words), note (max 15 words).',
+          '- lighting: colorTemperature (e.g. "Warm 3200K + Cool 6500K"), practicalSources (2-3 tags), note (max 15 words).',
+          '- lensSpecs: cameraMovementCues (2-3 words), filmLookEstimate (2-3 words), note (max 14 words).'
+        ].join('
+');
 
         const thinkingLevel = resolveThinkingLevel(body.thinkingLevel, 'minimal');
         const useDecisions = body.useDecisions !== false;
@@ -1204,7 +1210,7 @@ export default {
         const [visualOutcome, triageOutcome] = await Promise.allSettled([
           callGemini(env, body.modelOverride, {
             contents: [{ role: 'user', parts: [{ inline_data: { mime_type: img.mimeType, data: img.data } }, { text: prompt }] }],
-            generationConfig: { temperature: 0.2, maxOutputTokens: 2500, responseMimeType: 'application/json', responseSchema: VISUAL_SCHEMA }
+            generationConfig: { temperature: 0.2, maxOutputTokens: 1200, responseMimeType: 'application/json', responseSchema: VISUAL_SCHEMA }
           }, thinkingLevel),
           useDecisions
             ? callGeminiDecisions(env, triageInput, buildFrameTriageQuestions(), body.decisionModel)
