@@ -464,13 +464,13 @@
 .frame-thinking-btn {
   height: 52px;
   min-width: 56px;
-  padding: 0 14px;
+  padding: 0 13px;
   border-radius: 14px;
   border: 1px solid var(--theme-border);
   background: color-mix(in srgb, var(--theme-surface-soft) 86%, transparent);
   color: var(--text-muted);
   font-family: var(--font-mono);
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 600;
   cursor: pointer;
   transition: border-color 160ms ease, background 160ms ease, color 160ms ease;
@@ -485,6 +485,12 @@
   border-color: color-mix(in srgb, var(--theme-secondary) 45%, var(--theme-border));
   background: color-mix(in srgb, var(--theme-secondary) 14%, var(--theme-surface-soft));
   color: var(--theme-secondary);
+}
+
+.frame-thinking-btn.is-high {
+  border-color: color-mix(in srgb, var(--pastel-amber) 55%, var(--theme-border));
+  background: var(--pastel-amber-bg);
+  color: var(--pastel-amber);
 }
 
 .frame-progress-note {

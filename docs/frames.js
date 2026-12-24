@@ -305,23 +305,63 @@
 
   // ---- Config & Settings ----
 
+  const THINKING_LEVELS = ['low', 'medium', 'high'];
+  const THINKING_LABELS = { low: 'Low', medium: 'Med', high: 'High' };
+
+  function getStoredThinkingLevel() {
+    try {
+      const val = localStorage.getItem('sf_frame_thinking_level');
+      return THINKING_LEVELS.includes(val) ? val : 'low';
+    } catch {
+      return 'low';
+    }
+  }
+
+  function getStoredModelOverride() {
+    try {
+      return localStorage.getItem('cs_gemini_model') || '';
+    } catch {
+      return '';
+    }
+  }
+
+  function setStoredModelOverride(model) {
+    try {
+      if (model) localStorage.setItem('cs_gemini_model', model);
+      else localStorage.removeItem('cs_gemini_model');
+    } catch {
+      // ignore storage errors
+    }
+  }
+
+  function resolveEffectiveModel(cfg) {
+    return getStoredModelOverride() || cfg?.model || 'gemini-helium';
+  }
+
   function renderKeyStatus(cfg) {
     const wrap = $('frames-key-status');
     const text = $('frames-key-status-text');
     const sel = $('frame-model-select');
-    if (sel && cfg?.model) {
-      sel.value = cfg.model;
+    const effectiveModel = resolveEffectiveModel(cfg);
+    if (sel && Array.isArray(cfg?.models) && cfg.models.length) {
+      sel.innerHTML = '';
+      for (const m of cfg.models) {
+        sel.appendChild(el('option', { value: m.id, textContent: m.label || m.id }));
+      }
+    }
+    if (sel && effectiveModel) {
+      sel.value = effectiveModel;
     }
     if (!wrap || !text || !cfg) return;
     wrap.classList.remove('hidden', 'ready', 'missing');
     if (cfg.hasKey) {
       wrap.classList.add('ready');
-      text.textContent = cfg.keySource === 'worker' ? 'Proxy connected' : (cfg.keySource === 'env' ? 'Gemini ready (env)' : 'Gemini ready');
+      text.textContent = cfg.keySource === 'worker' ? 'Proxy connected' : (cfg.keySource === 'env' ? 'Gemini ready' : 'Gemini ready');
       const btn = $('frames-open-settings-btn');
       if (btn) btn.textContent = 'Settings';
     } else {
       wrap.classList.add('missing');
-      text.textContent = cfg.keySource === 'proxy' ? 'Proxy URL required' : 'Gemini API key required';
+      text.textContent = cfg.keySource === 'proxy' ? 'Proxy URL required' : 'Gemini key missing on Worker';
       const btn = $('frames-open-settings-btn');
       if (btn) btn.textContent = 'Configure';
     }
@@ -331,7 +371,7 @@
     try {
       const base = typeof window.getCineSpaceApiBase === 'function' ? window.getCineSpaceApiBase() : '';
       if (!base) {
-        const cfg = { hasKey: false, keySource: 'proxy', model: 'gemini-helium', models: [] };
+        const cfg = { hasKey: false, keySource: 'proxy', model: getStoredModelOverride() || 'gemini-helium', models: [] };
         state.config = cfg;
         renderKeyStatus(cfg);
         return cfg;
@@ -339,90 +379,37 @@
       const res = await fetch(apiUrl('/api/frames/config'));
       if (!res.ok) return null;
       const cfg = await res.json();
-      state.config = cfg;
-      renderKeyStatus(cfg);
-      return cfg;
+      state.config = { ...cfg, model: resolveEffectiveModel(cfg) };
+      renderKeyStatus(state.config);
+      return state.config;
     } catch {
       return null;
     }
   }
 
   async function loadSettingsIntoModal() {
-    state.pendingClearKey = false;
     const cfg = await fetchConfig();
-    const keyInput = $('cfg-gemini-key');
-    const stateEl = $('cfg-gemini-key-state');
-    const clearBtn = $('cfg-gemini-clear-btn');
     const modelSel = $('cfg-gemini-model');
-
-    if (keyInput) {
-      keyInput.value = '';
-      if (cfg?.hasKey) {
-        keyInput.placeholder = cfg.keySource === 'env'
-          ? 'Overridden by GEMINI_API_KEY env var'
-          : `Saved: ${cfg.maskedKey || 'Configured'} (enter new key to replace)`;
-      } else {
-        keyInput.placeholder = 'Paste Google AI Studio key (saved locally)';
-      }
-    }
-
-    if (stateEl) {
-      if (cfg?.hasKey) {
-        stateEl.textContent = cfg.keySource === 'env'
-          ? `Active via env (${cfg.maskedKey || 'set'})`
-          : `Saved (${cfg.maskedKey || 'configured'})`;
-      } else {
-        stateEl.textContent = 'Not set';
-      }
-    }
-
-    if (clearBtn) {
-      clearBtn.classList.toggle('hidden', !cfg?.hasConfigFileKey);
-    }
-
-    if (modelSel && Array.isArray(cfg?.models) && cfg.models.length) {
+    if (!modelSel) return;
+    if (Array.isArray(cfg?.models) && cfg.models.length) {
       modelSel.innerHTML = '';
       for (const m of cfg.models) {
         modelSel.appendChild(el('option', { value: m.id, textContent: m.label || m.id }));
       }
-      if (cfg.model) modelSel.value = cfg.model;
-    } else if (modelSel && cfg?.model) {
-      modelSel.value = cfg.model;
     }
+    modelSel.value = resolveEffectiveModel(cfg);
   }
 
   async function saveSettingsFromModal() {
-    const keyInput = $('cfg-gemini-key');
     const modelSel = $('cfg-gemini-model');
-    const payload = {};
-
-    if (modelSel?.value) payload.model = modelSel.value;
-    const typedKey = (keyInput?.value || '').trim();
-    if (state.pendingClearKey) {
-      payload.clearKey = true;
-    } else if (typedKey) {
-      payload.apiKey = typedKey;
+    const nextModel = (modelSel?.value || '').trim();
+    if (!nextModel) return;
+    setStoredModelOverride(nextModel);
+    if (state.config) {
+      state.config.model = nextModel;
     }
-
-    try {
-      const res = await fetch(apiUrl('/api/frames/config'), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        toast(err.error || 'Could not save Gemini settings', 'error');
-        return;
-      }
-      const cfg = await res.json();
-      state.config = cfg;
-      state.pendingClearKey = false;
-      if (keyInput) keyInput.value = '';
-      renderKeyStatus(cfg);
-    } catch {
-      toast('Could not save Gemini settings', 'error');
-    }
+    const frameSel = $('frame-model-select');
+    if (frameSel) frameSel.value = nextModel;
   }
 
   // ---- Image Loading & Compression ----
@@ -898,13 +885,13 @@
     };
   }
 
-  async function runAnalysis() {
+  async function runAnalysis(overrides = {}) {
     if (!state.imageBase64 || state.analyzing) return;
 
     if (!state.config) await fetchConfig();
     if (state.config && !state.config.hasKey) {
-      setProgressNote('Add a Gemini API key in Settings before analyzing frames.', true);
-      toast('Gemini API key required — open Settings to configure.', 'error');
+      setProgressNote('Configure a Worker Proxy URL with a Gemini API key in Settings.', true);
+      toast('Gemini proxy not ready — open Settings to configure.', 'error');
       return;
     }
 
@@ -922,7 +909,10 @@
     setProgressNote('Step 1 of 2: Reading color palette, composition, lighting, and camera cues…');
 
     const hints = getTitleHints();
-    const modelOverride = state.config?.model || undefined;
+    const modelOverride = overrides.modelOverride || resolveEffectiveModel(state.config) || undefined;
+    const thinkingLevel = THINKING_LEVELS.includes(overrides.thinkingLevel)
+      ? overrides.thinkingLevel
+      : getStoredThinkingLevel();
 
     let visualData = null;
     try {
@@ -936,7 +926,8 @@
           titleHint: hints.titleHint,
           yearHint: hints.yearHint,
           typeHint: hints.typeHint,
-          modelOverride
+          modelOverride,
+          thinkingLevel
         })
       });
       const data = await res.json().catch(() => ({}));
@@ -964,10 +955,10 @@
     }
 
     // Step 2: Grounded Narrative Analysis
-    await runNarrativeStep(mySeq, ctrl, visualData, hints, modelOverride);
+    await runNarrativeStep(mySeq, ctrl, visualData, hints, modelOverride, thinkingLevel);
   }
 
-  async function runNarrativeStep(mySeq, ctrl, visualData, hints, modelOverride) {
+  async function runNarrativeStep(mySeq, ctrl, visualData, hints, modelOverride, thinkingLevelOverride) {
     $('frame-narrative-error')?.classList.add('hidden');
     $('frame-narrative-content')?.classList.add('hidden');
     $('frame-narrative-loading')?.classList.remove('hidden');
@@ -977,6 +968,9 @@
     const titleHint = hints.titleHint || (detectedValid ? visualData.detectedTitle : '');
     const yearHint = hints.yearHint || (detectedValid ? visualData.detectedYear : '');
     const typeHint = hints.typeHint || (visualData?.detectedType && visualData.detectedType !== 'unknown' ? visualData.detectedType : '');
+    const resolvedThinking = THINKING_LEVELS.includes(thinkingLevelOverride)
+      ? thinkingLevelOverride
+      : getStoredThinkingLevel();
 
     try {
       const narrativeImg = (titleHint && state.thumbnail) ? state.thumbnail : state.imageBase64;
@@ -993,7 +987,7 @@
           visualSummary: visualData?.sceneSummary || '',
           directorHint: hints.directorHint || '',
           modelOverride,
-          thinkingLevel: (localStorage.getItem('sf_frame_thinking_level') === 'medium' ? 'medium' : 'low')
+          thinkingLevel: resolvedThinking
         })
       });
       const data = await res.json().catch(() => ({}));
@@ -2499,45 +2493,31 @@
     const thinkBtn = $('frame-thinking-btn');
     if (thinkBtn) {
       const syncThinkBtn = (lvl) => {
-        const isMed = lvl === 'medium';
-        thinkBtn.textContent = isMed ? 'Med' : 'Low';
-        thinkBtn.classList.toggle('is-medium', isMed);
+        thinkBtn.textContent = THINKING_LABELS[lvl] || 'Low';
+        thinkBtn.classList.toggle('is-medium', lvl === 'medium');
+        thinkBtn.classList.toggle('is-high', lvl === 'high');
       };
-      let curThink = 'low';
-      try {
-        curThink = localStorage.getItem('sf_frame_thinking_level') === 'medium' ? 'medium' : 'low';
-      } catch { curThink = 'low'; }
+      let curThink = getStoredThinkingLevel();
       syncThinkBtn(curThink);
       thinkBtn.addEventListener('click', () => {
-        curThink = curThink === 'medium' ? 'low' : 'medium';
+        curThink = THINKING_LEVELS[(THINKING_LEVELS.indexOf(curThink) + 1) % THINKING_LEVELS.length];
         try { localStorage.setItem('sf_frame_thinking_level', curThink); } catch { /* ignore */ }
         syncThinkBtn(curThink);
       });
     }
 
-    $('frame-model-select')?.addEventListener('change', async (e) => {
+    $('frame-model-select')?.addEventListener('change', (e) => {
       const nextModel = e.target.value;
       if (!nextModel) return;
-      try {
-        const res = await fetch(apiUrl('/api/frames/config'), {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ model: nextModel })
-        });
-        if (res.ok) {
-          const cfg = await res.json();
-          state.config = cfg;
-          const modalSel = $('cfg-gemini-model');
-          if (modalSel) modalSel.value = cfg.model;
-          window.showToast?.(`Switched model to ${e.target.options[e.target.selectedIndex]?.text || nextModel}`);
-        }
-      } catch {
-        // ignore transient error
-      }
+      setStoredModelOverride(nextModel);
+      if (state.config) state.config.model = nextModel;
+      const modalSel = $('cfg-gemini-model');
+      if (modalSel) modalSel.value = nextModel;
+      window.showToast?.(`Switched model to ${e.target.options[e.target.selectedIndex]?.text || nextModel}`);
     });
 
     // Analyze & Save
-    $('frame-analyze-btn')?.addEventListener('click', runAnalysis);
+    $('frame-analyze-btn')?.addEventListener('click', () => runAnalysis());
     $('frame-save-btn')?.addEventListener('click', () => saveCurrentAnalysis({ silent: false }));
 
     // Open settings from status chip
@@ -2548,23 +2528,12 @@
     // Spoiler shield toggle
     $('frame-spoiler-toggle')?.addEventListener('click', toggleSpoilerShield);
 
-    // Open linked title inside ShowSelector
+    // Open linked title inside CineSpace
     $('frame-open-title-btn')?.addEventListener('click', () => {
       const id = state.linkedTitle?.imdbId;
       if (!id) return;
       const type = state.linkedTitle.type === 'series' ? 'series' : 'movie';
       location.hash = `#${encodeURIComponent(type)}/${encodeURIComponent(id)}`;
-    });
-
-    // Settings modal Clear Gemini key button
-    $('cfg-gemini-clear-btn')?.addEventListener('click', () => {
-      state.pendingClearKey = true;
-      const keyInput = $('cfg-gemini-key');
-      const stateEl = $('cfg-gemini-key-state');
-      const clearBtn = $('cfg-gemini-clear-btn');
-      if (keyInput) keyInput.value = '';
-      if (stateEl) stateEl.textContent = 'Will clear saved key on Save';
-      if (clearBtn) clearBtn.classList.add('hidden');
     });
 
     // Keep overlay aligned on window resize

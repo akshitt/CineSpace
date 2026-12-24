@@ -1,30 +1,61 @@
-# CineSpace — Search & Frame Analyzer (GitHub Pages + Cloudflare Worker)
+# CineSpace
 
-Lightweight standalone edition of ShowSelector featuring **Title Search** and the **Gemini Frame Analyzer** — zero diary, zero local files, zero server-side storage.
-
-Your Gemini API key stays **100% hidden** inside a free **Cloudflare Worker** secret — it is never committed to GitHub or sent to the browser.
+Online movie & series companion (ratings, critic reviews, watchlist, subtitles, and Gemini frame analysis) built with vanilla HTML/CSS/JS on GitHub Pages + a Cloudflare Worker proxy backed by a GitHub `data` branch.
 
 ## File Map
-- `docs/` — Static frontend deployed directly to GitHub Pages (`index.html`, `app.js`, `frames.js`, `frames.css`, `styles.css`, `config.js`).
-- `worker/` — Zero-dependency Cloudflare Worker proxy (`index.js`, `wrangler.toml`) holding `GEMINI_API_KEY` as an encrypted secret with CORS allowlist + basic per-IP rate limiting.
+- `docs/index.html` — Single-page shell (Home, Title Detail, Frame Analyzer, Watchlist drawer, Subtitles drawer, Settings modal).
+- `docs/app.js` — Routing, theme (`dark`/`light` + extracted hues), search, two-phase title metadata/enrich, per-season reviews, watchlist & history state.
+- `docs/subtitles.js` — Online subtitle search (NDJSON stream with fallback), preview, and direct browser blob download (zero local-folder code).
+- `docs/frames.js`, `docs/frames.css` — Two-step Gemini visual + grounded narrative frame analyzer, `thinkingLevel` (`low`/`medium`/`high`), Spoiler Shield, synced history rail.
+- `docs/styles.css` — Calm cinematic theme (dark default + `html[data-theme="light"]` overrides) + watchlist/shelf/popover styles.
+- `docs/config.js` — Default `window.CINESPACE_API_BASE` pointing to the deployed Cloudflare Worker.
+- `worker/index.js`, `worker/wrangler.toml` — Cloudflare Worker router (`nodejs_compat`), CORS (`Access-Control-Expose-Headers: Content-Disposition`), per-IP rate limiting, Gemini proxy.
+- `worker/lib/github_db.js` — GitHub Contents API JSON client targeting the orphan `data` branch (in-isolate TTL cache + SHA conflict retry).
+- `worker/lib/metadata.js` — IMDb Suggest, Cinemeta, TVMaze, Rotten Tomatoes, Letterboxd, Wikipedia, Guardian/RogerEbert critic reviews, and image proxy.
+- `worker/subtitles/` — Zero-key subtitle aggregator (7 providers: OpenSubtitles v3, Gestdown, Subf2m, TVsubtitles, YIFY, YTS-Subs, MovieSubtitles) + ZIP extraction.
 
-## Deploy Your Hidden Gemini Proxy (3 commands)
-```bash
+## GitHub `data` Branch Schema
+Stored in `akshitt/CineSpace` on branch `data` (managed via `worker/lib/github_db.js`):
+- `watchlist.json` — `{ "version": 1, "updatedAt": "...", "items": { "<imdbId>": { "imdbId", "type", "title", "year", "poster", "addedAt" } } }`
+- `history.json` — `{ "version": 1, "updatedAt": "...", "items": [ { "imdbId", "type", "title", "year", "poster", "viewedAt" } ] }` (max 20, newest first)
+- `frames.json` — `{ "version": 1, "updatedAt": "...", "items": [ { "id", "imdbId", "title", "year", "type", "thumbnail", "visual", "narrative", "createdAt" } ] }` (max 40)
+
+## Worker API Routes
+- `GET /api/health`
+- `GET /api/image?url=...`
+- `GET /api/search?q=...`
+- `GET /api/title/:type/:imdbId`
+- `GET /api/title/:type/:imdbId/enrich?title=...&year=...`
+- `GET /api/title/series/:imdbId/reviews?title=...&season=...`
+- `GET /api/watchlist` | `POST /api/watchlist/toggle` | `DELETE /api/watchlist/:imdbId`
+- `GET /api/history` | `POST /api/history` | `DELETE /api/history` | `DELETE /api/history/:imdbId`
+- `GET /api/frames/config`
+- `GET /api/frames` | `POST /api/frames` | `DELETE /api/frames/:id`
+- `POST /api/frames/analyze/visual` | `POST /api/frames/analyze/narrative` (supports `thinkingLevel`: `low|medium|high`)
+- `GET /api/subs/languages`
+- `POST /api/subs/search` | `POST /api/subs/search-stream` (NDJSON)
+- `POST /api/subs/preview` | `POST /api/subs/download` (raw bytes + `Content-Disposition`)
+
+## Deploy Commands
+```powershell
 cd worker
 npx wrangler login
 npx wrangler secret put GEMINI_API_KEY
+npx wrangler secret put GITHUB_TOKEN
 npx wrangler deploy
 ```
-Copy the printed `https://cinespace-proxy.<your-subdomain>.workers.dev` URL into `docs/config.js`:
-```js
-window.CINESPACE_API_BASE = 'https://cinespace-proxy.<your-subdomain>.workers.dev';
-```
-Commit & push — GitHub Pages automatically serves `https://akshitt.github.io/CineSpace/`. Visitors can also paste a proxy URL inside the Settings gear icon.
+Update `docs/config.js` with the deployed `*.workers.dev` URL if it changes.
 
-## Routes (Worker)
-- `GET /api/health`
-- `GET /api/search?q=...`
-- `GET /api/title/:type/:imdbId`
-- `GET /api/frames/config`
-- `POST /api/frames/analyze/visual`
-- `POST /api/frames/analyze/narrative`
+## Browser `localStorage` Keys
+- `cs_api_base` — User override for Cloudflare Worker proxy URL.
+- `cs_theme` — `dark` (default) or `light`.
+- `cs_gemini_model` — Selected Gemini model ID.
+- `cs_sub_lang` — Default subtitle language code (default `en`).
+- `sf_frame_thinking_level` — `low` | `medium` | `high`.
+
+## Gotchas
+- **No shortcut labels in UI:** Never display keyboard shortcuts verbatim anywhere in visible text, badges, placeholders, tips, or tooltips.
+- **`data` branch isolation:** Writing `watchlist.json`, `history.json`, and `frames.json` to the `data` branch avoids triggering GitHub Pages rebuilds on `main`.
+- **Zero-key subtitle providers only:** Do not add `opensubtitlesOfficial.js` or `subdl.js` to `worker/subtitles/providers/`.
+- **No local/diary features:** Keep `docs/` free of local folder scanning, Explorer reveal, Diary/Letterboxd RSS import, `/api/open-chrome`, and `/api/events`.
+- **Syntax check (Windows PowerShell):** `node --check docs/app.js; node --check docs/subtitles.js; node --check docs/frames.js; node --check docs/config.js`.

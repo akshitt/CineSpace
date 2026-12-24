@@ -1,7 +1,10 @@
 name = "cinespace-proxy"
 main = "index.js"
 compatibility_date = "2026-01-01"
+compatibility_flags = ["nodejs_compat"]
 
 [vars]
 ALLOWED_ORIGIN = "https://akshitt.github.io"
 DEFAULT_MODEL = "gemini-helium"
+GITHUB_REPO = "akshitt/CineSpace"
+GITHUB_DATA_BRANCH = "data"

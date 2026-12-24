@@ -1,0 +1,1446 @@
+// ShowSelector metadata, ratings, critic-review pipeline & CORS-safe image proxy
+// Ported for Cloudflare Workers (module-level TTL Map cache, zero node:fs).
+
+const USER_AGENT = 'CineSpace/1.0 (https://github.com/akshitt/CineSpace)';
+const BROWSER_UA =
+  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36';
+
+const IMAGE_HOST_ALLOWLIST = new Set([
+  'm.media-amazon.com',
+  'images.metahub.space',
+  'episodes.metahub.space',
+  'static.tvmaze.com',
+  'a.ltrbxd.com',
+  'image.tmdb.org'
+]);
+
+const SEARCH_TTL_MS = 5 * 60 * 1000;
+const TITLE_TTL_MS = 15 * 60 * 1000;
+const MAX_CACHE_ENTRIES = 200;
+
+const cache = new Map();
+
+function getCache(key) {
+  const entry = cache.get(key);
+  if (!entry) return null;
+  if (Date.now() > entry.expiresAt) {
+    cache.delete(key);
+    return null;
+  }
+  return entry.value;
+}
+
+function setCache(key, value, ttlMs) {
+  const now = Date.now();
+  if (cache.size >= MAX_CACHE_ENTRIES) {
+    for (const [k, v] of cache) {
+      if (now > v.expiresAt) cache.delete(k);
+    }
+    if (cache.size >= MAX_CACHE_ENTRIES) {
+      const oldestKey = cache.keys().next().value;
+      if (oldestKey !== undefined) cache.delete(oldestKey);
+    }
+  }
+  cache.set(key, { value, expiresAt: now + ttlMs });
+}
+
+async function fetchWithTimeout(url, options = {}, timeoutMs = 8000) {
+  const headers = {
+    'User-Agent': USER_AGENT,
+    ...(options.headers || {})
+  };
+  return fetch(url, {
+    ...options,
+    headers,
+    redirect: 'follow',
+    signal: AbortSignal.timeout(timeoutMs)
+  });
+}
+
+function decodeHtml(str = '') {
+  return String(str)
+    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
+    .replace(/&amp;/g, '&')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;|&rsquo;|&lsquo;/g, "'")
+    .replace(/&ndash;/g, '–')
+    .replace(/&mdash;/g, '—')
+    .replace(/&hellip;/g, '…')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&#(\d+);/g, (_, code) => {
+      const n = Number(code);
+      return Number.isFinite(n) ? String.fromCharCode(n) : _;
+    })
+    .replace(/&#x([0-9a-f]+);/gi, (_, hex) => {
+      const n = parseInt(hex, 16);
+      return Number.isFinite(n) ? String.fromCodePoint(n) : _;
+    })
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function stripDiacritics(s = '') {
+  return String(s || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+}
+
+function normalizeText(str = '') {
+  return stripDiacritics(decodeHtml(str))
+    .toLowerCase()
+    .replace(/[’']/g, '')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+}
+
+function escapeRegExp(str = '') {
+  return String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function extractSequelMarker(str = '') {
+  const norm = normalizeText(str);
+  const partMatch = norm.match(/\bpart\s+(two|three|four|five|ii|iii|iv|v|2|3|4|5)\b/);
+  if (partMatch) {
+    const map = { two: '2', ii: '2', three: '3', iii: '3', four: '4', iv: '4', five: '5', v: '5' };
+    return `part_${map[partMatch[1]] || partMatch[1]}`;
+  }
+  const numMatch = norm.match(/\b(ii|iii|iv|2|3|4)\b$/);
+  if (numMatch) {
+    const map = { ii: '2', iii: '3', iv: '4' };
+    return `num_${map[numMatch[1]] || numMatch[1]}`;
+  }
+  return null;
+}
+
+function detectAllSequelMarkers(str = '') {
+  const norm = normalizeText(str);
+  const markers = new Set();
+  const map = { two: '2', ii: '2', three: '3', iii: '3', four: '4', iv: '4', five: '5', v: '5' };
+  const partMatches = norm.matchAll(/\bpart\s+(two|three|four|five|ii|iii|iv|v|2|3|4|5)\b/g);
+  for (const m of partMatches) {
+    markers.add(`part_${map[m[1]] || m[1]}`);
+  }
+  const endNumMatches = norm.matchAll(/\b(ii|iii|iv|2|3|4)\b/g);
+  for (const m of endNumMatches) {
+    markers.add(`num_${map[m[1]] || m[1]}`);
+  }
+  return markers;
+}
+
+// 1. IMDb Suggestion Search
+export async function searchTitles(query) {
+  const clean = String(query || '').trim();
+  if (!clean) return [];
+  const cacheKey = `search:${clean.toLowerCase()}`;
+  const cached = getCache(cacheKey);
+  if (cached) return cached;
+
+  const firstChar = clean[0].toLowerCase().replace(/[^a-z0-9]/g, '') || 'x';
+  const url = `https://v3.sg.media-imdb.com/suggestion/${encodeURIComponent(firstChar)}/${encodeURIComponent(clean)}.json`;
+  const res = await fetchWithTimeout(url, {
+    headers: { 'User-Agent': BROWSER_UA, Accept: 'application/json' }
+  }, 7000);
+  if (!res.ok) throw new Error(`Search upstream status ${res.status}`);
+  const data = await res.json();
+  const list = Array.isArray(data.d) ? data.d : [];
+
+  const excludedQids = new Set(['videoGame', 'podcastEpisode', 'podcastSeries', 'musicVideo']);
+  const results = [];
+  for (const item of list) {
+    if (!item || typeof item.id !== 'string' || !item.id.startsWith('tt')) continue;
+    if (excludedQids.has(item.qid)) continue;
+    const isSeries =
+      item.qid === 'tvSeries' ||
+      item.qid === 'tvMiniSeries' ||
+      /series/i.test(item.q || '') ||
+      /series/i.test(item.tl || '');
+    results.push({
+      id: item.id,
+      title: item.l || 'Untitled',
+      year: item.y || (item.yr ? String(item.yr).slice(0, 4) : ''),
+      yearRange: item.yr || (item.y ? String(item.y) : ''),
+      type: isSeries ? 'series' : 'movie',
+      rawType: item.q || item.qid || (isSeries ? 'TV series' : 'feature'),
+      cast: item.s || '',
+      poster: item.i && item.i.imageUrl ? item.i.imageUrl : ''
+    });
+    if (results.length >= 8) break;
+  }
+
+  setCache(cacheKey, results, SEARCH_TTL_MS);
+  return results;
+}
+
+// 2. Cinemeta Metadata (with single automatic retry)
+async function fetchCinemeta(type, imdbId) {
+  const url = `https://v3-cinemeta.strem.io/meta/${type}/${encodeURIComponent(imdbId)}.json`;
+  let lastErr;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const res = await fetchWithTimeout(url, { headers: { Accept: 'application/json' } }, 10000);
+      if (!res.ok) throw new Error(`Cinemeta ${res.status}`);
+      const data = await res.json();
+      return data && data.meta ? data.meta : null;
+    } catch (err) {
+      lastErr = err;
+    }
+  }
+  throw lastErr;
+}
+
+// 3. TVMaze Enrichment
+async function fetchTVMaze(imdbId) {
+  const url = `https://api.tvmaze.com/lookup/shows?imdb=${encodeURIComponent(imdbId)}`;
+  const res = await fetchWithTimeout(url, { headers: { Accept: 'application/json' } }, 7000);
+  if (!res.ok) return null;
+  return res.json();
+}
+
+// 4. Rotten Tomatoes Search + Direct HTML Parse (strict scorecard JSON only)
+function buildRtSlugs(title, year) {
+  const base = stripDiacritics(title)
+    .toLowerCase()
+    .replace(/&/g, 'and')
+    .replace(/[’']/g, '')
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_|_$/g, '');
+  if (!base) return [];
+  const slugs = [];
+  if (year) slugs.push(`${base}_${year}`);
+  slugs.push(base);
+  if (base.startsWith('the_')) {
+    const noThe = base.slice(4);
+    if (year) slugs.push(`${noThe}_${year}`);
+    slugs.push(noThe);
+  }
+  return [...new Set(slugs)];
+}
+
+function parseRtSearchMatch(html, title, year, type) {
+  const resultType = type === 'series' ? 'tvSeries' : 'movie';
+  const sectionRegex = new RegExp(
+    `<search-page-result[^>]*type="${resultType}"[^>]*>([\\s\\S]*?)<\\/search-page-result>`,
+    'i'
+  );
+  const sectionMatch = html.match(sectionRegex);
+  if (!sectionMatch) return null;
+
+  const normTarget = normalizeText(title);
+  const targetTokens = normTarget.split(' ').filter(Boolean);
+  const targetSet = new Set(targetTokens);
+  const targetYear = Number(String(year || '').slice(0, 4));
+  const hasTargetYear = Number.isFinite(targetYear) && targetYear > 1900;
+
+  const candidates = [];
+  const rowMatches = sectionMatch[1].matchAll(
+    /<search-page-media-row\s+([^>]*)>([\s\S]*?)<\/search-page-media-row>/gi
+  );
+
+  for (const row of rowMatches) {
+    const attrs = row[1] || '';
+    const body = row[2] || '';
+
+    const anchorMatch =
+      body.match(
+        /<a[^>]*href="(https:\/\/www\.rottentomatoes\.com\/(?:m|tv)\/[^"]+)"[^>]*slot="title"[^>]*>([\s\S]*?)<\/a>/i
+      ) ||
+      body.match(
+        /<a[^>]*slot="title"[^>]*href="(https:\/\/www\.rottentomatoes\.com\/(?:m|tv)\/[^"]+)"[^>]*>([\s\S]*?)<\/a>/i
+      );
+    if (!anchorMatch) continue;
+
+    const url = anchorMatch[1];
+    const rowTitle = decodeHtml(anchorMatch[2]);
+    const normRowTitle = normalizeText(rowTitle);
+    if (!normRowTitle) continue;
+
+    const yearStr = (
+      attrs.match(/\brelease-?year="(\d{4})"/i) ||
+      attrs.match(/\bstart-?year="(\d{4})"/i) ||
+      []
+    )[1];
+    const rowYear = yearStr ? Number(yearStr) : null;
+
+    if (hasTargetYear) {
+      if (rowYear === null || Math.abs(rowYear - targetYear) > 1) continue;
+    }
+
+    const isExact = Boolean(normTarget && normRowTitle === normTarget);
+    let overlap = 0;
+    if (isExact) {
+      overlap = 1;
+    } else if (targetSet.size > 0) {
+      const rowTokens = normRowTitle.split(' ').filter(Boolean);
+      const rowSet = new Set(rowTokens);
+      let hits = 0;
+      for (const tok of targetSet) {
+        if (rowSet.has(tok)) hits++;
+      }
+      overlap = hits / Math.max(targetSet.size, rowSet.size);
+    }
+
+    if (!isExact && overlap < 0.7) continue;
+
+    const scoreMatch = attrs.match(/\btomatometer-?score="(\d+)"/i);
+    const tomatometer = scoreMatch ? `${scoreMatch[1]}%` : null;
+    const certified = /\btomatometer-?(?:is-?)?certified="true"/i.test(attrs);
+    const yearDiff = hasTargetYear && rowYear !== null ? Math.abs(rowYear - targetYear) : 0;
+
+    candidates.push({
+      url,
+      title: rowTitle,
+      rowYear,
+      tomatometer,
+      certified,
+      isExact,
+      overlap,
+      yearDiff
+    });
+  }
+
+  if (!candidates.length) return null;
+
+  candidates.sort((a, b) => {
+    if (a.isExact !== b.isExact) return a.isExact ? -1 : 1;
+    if (a.yearDiff !== b.yearDiff) return a.yearDiff - b.yearDiff;
+    if (b.overlap !== a.overlap) return b.overlap - a.overlap;
+    if (Boolean(a.tomatometer) !== Boolean(b.tomatometer)) return a.tomatometer ? -1 : 1;
+    return 0;
+  });
+
+  return candidates[0];
+}
+
+function parseRtDetailPage(html) {
+  let tomatometer = null;
+  let audienceScore = null;
+  let reviewCount = null;
+  let averageRating = null;
+  let certified = false;
+
+  const criticsBlock = html.match(/"criticsScore"\s*:\s*\{([^}]+)\}/i);
+  if (criticsBlock) {
+    const b = criticsBlock[1];
+    const pct = b.match(/"scorePercent"\s*:\s*"(\d+%)"/i);
+    if (pct) tomatometer = pct[1];
+    const rc = b.match(/"reviewCount"\s*:\s*(\d+)/i);
+    if (rc) reviewCount = Number(rc[1]);
+    const avg = b.match(/"averageRating"\s*:\s*"([^"]+)"/i);
+    if (avg) averageRating = avg[1];
+    certified = /"certified"\s*:\s*true/i.test(b);
+  }
+
+  const audBlock = html.match(/"audienceScore"\s*:\s*\{([^}]+)\}/i);
+  if (audBlock) {
+    const b = audBlock[1];
+    const pct = b.match(/"scorePercent"\s*:\s*"(\d+%)"/i);
+    if (pct) audienceScore = pct[1];
+  }
+
+  return { tomatometer, audienceScore, reviewCount, averageRating, certified };
+}
+
+async function fetchRottenTomatoes(title, year, type) {
+  const prefix = type === 'series' ? 'tv' : 'm';
+  const searchFallbackUrl = `https://www.rottentomatoes.com/search?search=${encodeURIComponent(title)}`;
+  const slugs = buildRtSlugs(title, year);
+  const coreTokens = normalizeText(title)
+    .split(' ')
+    .filter((w) => w.length > 2 && !['the', 'and', 'for'].includes(w));
+
+  let searchMatch = null;
+  try {
+    const searchRes = await fetchWithTimeout(searchFallbackUrl, {
+      headers: { 'User-Agent': BROWSER_UA, Accept: 'text/html' }
+    }, 7500);
+    if (searchRes.ok) {
+      const searchHtml = await searchRes.text();
+      searchMatch = parseRtSearchMatch(searchHtml, title, year, type);
+    }
+  } catch {
+    // proceed with guessed slug URLs
+  }
+
+  const candidateUrls = [];
+  if (searchMatch && searchMatch.url) candidateUrls.push(searchMatch.url);
+  for (const slug of slugs) {
+    const u = `https://www.rottentomatoes.com/${prefix}/${slug}`;
+    if (!candidateUrls.includes(u)) candidateUrls.push(u);
+  }
+
+  let matchedUnrated = null;
+
+  for (const url of candidateUrls) {
+    const isMatchedSearchUrl = Boolean(searchMatch && url === searchMatch.url);
+    try {
+      const res = await fetchWithTimeout(url, {
+        headers: { 'User-Agent': BROWSER_UA, Accept: 'text/html' }
+      }, 7500);
+      if (!res.ok) continue;
+      const html = await res.text();
+      const pageTitle = ((html.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1] || '').toLowerCase();
+      const normPageTitle = normalizeText(pageTitle);
+      const tokenMatches = coreTokens.filter((t) => normPageTitle.includes(t)).length;
+      if (coreTokens.length > 0 && tokenMatches < Math.max(1, Math.ceil(coreTokens.length * 0.6))) {
+        continue;
+      }
+
+      const parsed = parseRtDetailPage(html);
+      let tomatometer = parsed.tomatometer;
+      let certified = parsed.certified;
+      if (!tomatometer && isMatchedSearchUrl && searchMatch.tomatometer) {
+        tomatometer = searchMatch.tomatometer;
+        certified = certified || searchMatch.certified;
+      }
+
+      const candidate = {
+        tomatometer,
+        audienceScore: parsed.audienceScore,
+        reviewCount: parsed.reviewCount,
+        averageRating: parsed.averageRating,
+        certified,
+        pageMatched: true,
+        url: res.url || url,
+        source: 'rotten_tomatoes'
+      };
+
+      if (candidate.tomatometer || candidate.audienceScore) return candidate;
+      if (!matchedUnrated) matchedUnrated = candidate;
+    } catch {
+      // try next url
+    }
+  }
+
+  if (matchedUnrated) return matchedUnrated;
+
+  if (searchMatch && searchMatch.tomatometer) {
+    return {
+      tomatometer: searchMatch.tomatometer,
+      audienceScore: null,
+      reviewCount: null,
+      averageRating: null,
+      certified: searchMatch.certified,
+      pageMatched: true,
+      url: searchMatch.url,
+      source: 'rotten_tomatoes'
+    };
+  }
+
+  return {
+    tomatometer: null,
+    audienceScore: null,
+    reviewCount: null,
+    averageRating: null,
+    certified: false,
+    pageMatched: false,
+    url: searchFallbackUrl,
+    source: 'search_fallback'
+  };
+}
+
+// 4b. Letterboxd Live Film Rating (strict IMDb ID verification)
+function buildLetterboxdSlugs(title, year) {
+  const base = stripDiacritics(title)
+    .toLowerCase()
+    .replace(/&/g, 'and')
+    .replace(/[’']/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+  if (!base) return [];
+  const slugs = [];
+  if (year) slugs.push(`${base}-${year}`);
+  slugs.push(base);
+  if (base.startsWith('the-')) {
+    const noThe = base.slice(4);
+    if (year) slugs.push(`${noThe}-${year}`);
+    slugs.push(noThe);
+  }
+  return [...new Set(slugs)];
+}
+
+async function fetchLetterboxdRating(title, year, imdbId) {
+  const slugs = buildLetterboxdSlugs(title, year);
+  for (const slug of slugs) {
+    const url = `https://letterboxd.com/film/${slug}/`;
+    try {
+      const res = await fetchWithTimeout(url, {
+        headers: { 'User-Agent': BROWSER_UA, Accept: 'text/html' }
+      }, 7500);
+      if (!res.ok) continue;
+      const html = await res.text();
+      if (!html.includes(imdbId)) continue;
+
+      let score = null;
+      let count = null;
+      const ldMatch = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/i);
+      if (ldMatch) {
+        try {
+          const parsed = JSON.parse(ldMatch[1].replace(/\/\*[\s\S]*?\*\//g, '').trim());
+          if (parsed?.aggregateRating?.ratingValue != null) {
+            score = Number(parsed.aggregateRating.ratingValue);
+          }
+          if (parsed?.aggregateRating?.ratingCount != null) {
+            count = Number(parsed.aggregateRating.ratingCount);
+          }
+        } catch {
+          // fallback to twitter meta tag below
+        }
+      }
+      if (score == null) {
+        const meta2 = (html.match(/name="twitter:data2"[^>]+content="([\d.]+)\s+out of 5"/i) ||
+          html.match(/content="([\d.]+)\s+out of 5"[^>]+name="twitter:data2"/i) || [])[1];
+        if (meta2) score = Number(meta2);
+      }
+
+      return {
+        score: Number.isFinite(score) ? score : null,
+        count: Number.isFinite(count) ? count : null,
+        url: res.url || url
+      };
+    } catch {
+      // try next slug
+    }
+  }
+  return null;
+}
+
+// 5. Wikipedia Reception Fallback (RT % + Metacritic + Description)
+async function fetchWikipediaReception(title, year, type) {
+  const kind = type === 'series' ? 'TV series' : 'film';
+  const searchQuery = `${title} ${year || ''} ${kind}`.trim();
+  const searchUrl = `https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(
+    searchQuery
+  )}&format=json&srlimit=3`;
+  const searchRes = await fetchWithTimeout(searchUrl, {}, 7000);
+  if (!searchRes.ok) return null;
+  const searchJson = await searchRes.json();
+  const hits = searchJson?.query?.search || [];
+  if (!hits.length) return null;
+
+  const normTitle = normalizeText(title);
+  const picked = hits.find((h) => normalizeText(h.title).includes(normTitle)) || hits[0];
+
+  const extractUrl = `https://en.wikipedia.org/w/api.php?action=query&prop=extracts&explaintext=1&titles=${encodeURIComponent(
+    picked.title
+  )}&format=json&redirects=1`;
+  const extRes = await fetchWithTimeout(extractUrl, {}, 7500);
+  if (!extRes.ok) return null;
+  const extJson = await extRes.json();
+  const page = Object.values(extJson?.query?.pages || {})[0];
+  const text = page?.extract || '';
+  if (!text) return null;
+
+  const yearMatches = !year || text.slice(0, 1200).includes(String(year));
+
+  let rtPercent = null;
+  let metacritic = null;
+  if (yearMatches) {
+    const rtMatch =
+      text.match(/Rotten Tomatoes[^.\n]{0,180}?\b(\d{1,3}%)/i) ||
+      text.match(/approval rating of (\d{1,3}%)[^.\n]{0,120}?Rotten Tomatoes/i);
+    if (rtMatch) rtPercent = rtMatch[1];
+
+    const mcMatch =
+      text.match(/Metacritic[^.\n]{0,180}?\b(\d{1,3})\s*(?:out of 100|\/100)/i) ||
+      text.match(/weighted average score of (\d{1,3}) out of 100/i);
+    if (mcMatch) metacritic = Number(mcMatch[1]);
+  }
+
+  const firstPara = (text.split('\n').find((p) => p.trim().length > 60) || '')
+    .replace(/\[\d+\]|\[[a-z]\]/gi, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  return {
+    pageTitle: picked.title,
+    rtPercent,
+    metacritic: Number.isFinite(metacritic) && metacritic <= 100 ? metacritic : null,
+    description: firstPara
+  };
+}
+
+// 6. Guardian, RogerEbert & Top-Site Fallback Critic Reviews via RSS
+const TOP_REVIEW_OUTLETS = new Map([
+  ['the guardian', { boost: 45, accent: '#fbbf24' }],
+  ['rogerebert.com', { boost: 45, accent: '#ef4444' }],
+  ['roger ebert', { boost: 45, accent: '#ef4444' }],
+  ['variety', { boost: 45, accent: '#38bdf8' }],
+  ['the hollywood reporter', { boost: 45, accent: '#f43f5e' }],
+  ['the new york times', { boost: 45, accent: '#e2e8f0' }],
+  ['the telegraph', { boost: 45, accent: '#60a5fa' }],
+  ['indiewire', { boost: 45, accent: '#a78bfa' }],
+  ['empire', { boost: 45, accent: '#f59e0b' }],
+  ['ign', { boost: 45, accent: '#f87171' }],
+  ['vulture', { boost: 45, accent: '#c084fc' }],
+  ['rolling stone', { boost: 45, accent: '#fb7185' }],
+  ['bbc', { boost: 45, accent: '#94a3b8' }],
+  ['los angeles times', { boost: 45, accent: '#38bdf8' }],
+  ['the washington post', { boost: 45, accent: '#cbd5e1' }],
+  ['vanity fair', { boost: 45, accent: '#f472b6' }],
+  ['the new yorker', { boost: 45, accent: '#e2e8f0' }],
+  ['the atlantic', { boost: 45, accent: '#f59e0b' }],
+  ['a.v. club', { boost: 32, accent: '#34d399' }],
+  ['the av club', { boost: 32, accent: '#34d399' }],
+  ['the independent', { boost: 32, accent: '#f87171' }],
+  ['radio times', { boost: 32, accent: '#60a5fa' }],
+  ['den of geek', { boost: 32, accent: '#a78bfa' }],
+  ['collider', { boost: 32, accent: '#38bdf8' }],
+  ['decider', { boost: 32, accent: '#2dd4bf' }],
+  ['usa today', { boost: 32, accent: '#60a5fa' }],
+  ['entertainment weekly', { boost: 32, accent: '#f472b6' }],
+  ['screenrant', { boost: 30, accent: '#fb923c' }],
+  ['screen rant', { boost: 30, accent: '#fb923c' }],
+  ['polygon', { boost: 30, accent: '#e879f9' }],
+  ['nme', { boost: 30, accent: '#f87171' }],
+  ['financial times', { boost: 32, accent: '#fcd34d' }],
+  ['evening standard', { boost: 30, accent: '#94a3b8' }],
+  ['gamesradar+', { boost: 30, accent: '#fb923c' }],
+  ['slant magazine', { boost: 30, accent: '#a78bfa' }],
+  ['thewrap', { boost: 30, accent: '#38bdf8' }],
+  ['deadline', { boost: 30, accent: '#f87171' }],
+  ['npr', { boost: 32, accent: '#60a5fa' }]
+]);
+
+const EXCLUDED_REVIEW_HOSTS = new Set([
+  'imdb.com',
+  'www.imdb.com',
+  'rottentomatoes.com',
+  'www.rottentomatoes.com',
+  'metacritic.com',
+  'www.metacritic.com',
+  'letterboxd.com',
+  'serializd.com',
+  'www.serializd.com',
+  'youtube.com',
+  'www.youtube.com',
+  'reddit.com',
+  'www.reddit.com',
+  'en.wikipedia.org',
+  'wikipedia.org'
+]);
+
+const SEASON_NUMBER_WORDS = {
+  1: 'one',
+  2: 'two',
+  3: 'three',
+  4: 'four',
+  5: 'five',
+  6: 'six',
+  7: 'seven',
+  8: 'eight',
+  9: 'nine',
+  10: 'ten'
+};
+const WORD_TO_SEASON_NUM = Object.fromEntries(
+  Object.entries(SEASON_NUMBER_WORDS).map(([n, w]) => [w, Number(n)])
+);
+
+const MIN_REVIEW_SCORE = 60;
+
+function parseSeasonToken(token) {
+  const clean = String(token || '').toLowerCase().trim();
+  if (/^\d+$/.test(clean)) return Number(clean);
+  return WORD_TO_SEASON_NUM[clean] || null;
+}
+
+function parseRssItems(xmlText) {
+  const items = [];
+  const matches = xmlText.matchAll(/<item>([\s\S]*?)<\/item>/g);
+  for (const m of matches) {
+    const block = m[1];
+    const titleRaw = (block.match(/<title>([\s\S]*?)<\/title>/i) || [])[1] || '';
+    const linkRaw = (block.match(/<link>([\s\S]*?)<\/link>/i) || [])[1] || '';
+    const pubRaw = (block.match(/<pubDate>([\s\S]*?)<\/pubDate>/i) || [])[1] || '';
+    const descRaw = (block.match(/<description>([\s\S]*?)<\/description>/i) || [])[1] || '';
+    const sourceMatch = block.match(/<source(?:\s+url="([^"]*)")?[^>]*>([\s\S]*?)<\/source>/i);
+    const title = decodeHtml(titleRaw);
+    const link = decodeHtml(linkRaw);
+    const source = sourceMatch ? decodeHtml(sourceMatch[2]) : '';
+    const sourceUrl = sourceMatch && sourceMatch[1] ? decodeHtml(sourceMatch[1]) : '';
+    const pubDate = pubRaw ? new Date(pubRaw.trim()) : null;
+    items.push({
+      rawTitle: title,
+      url: link,
+      source,
+      sourceUrl,
+      pubDate: pubDate && !Number.isNaN(pubDate.getTime()) ? pubDate.toISOString().slice(0, 10) : '',
+      pubYear: pubDate && !Number.isNaN(pubDate.getTime()) ? pubDate.getFullYear() : null,
+      snippet: decodeHtml(descRaw)
+    });
+  }
+  return items;
+}
+
+function scoreReviewCandidate(item, queryTitle, releaseYear, outletSuffixRegex, options = {}) {
+  const { type = 'movie', season = null, context = {}, isReviewSite = false } = options;
+  const cleanHeadline = item.rawTitle.replace(outletSuffixRegex, '').trim();
+  const normHeadline = normalizeText(cleanHeadline);
+  const normQuery = normalizeText(queryTitle);
+  const normSnippet = normalizeText(item.snippet || '');
+  const combinedRaw = `${cleanHeadline} ${item.snippet || ''}`;
+  const combinedNorm = `${normHeadline} ${normSnippet}`.trim();
+  const queryTokens = normQuery.split(' ').filter((w) => w.length > 1);
+  const targetMarker = extractSequelMarker(queryTitle);
+  const candidateMarkers = detectAllSequelMarkers(cleanHeadline);
+
+  const reject = () => ({
+    title: cleanHeadline,
+    url: item.url,
+    publishedAt: item.pubDate,
+    starSnippet: (cleanHeadline.match(/(★+½?|\d+(?:\.\d+)?\/5\s*stars?)/i) || [])[1] || null,
+    score: -100
+  });
+
+  let score = 0;
+
+  // Word-bounded exact normalized title phrase check
+  const phraseRe = normQuery ? new RegExp(`(?:^|\\s)${escapeRegExp(normQuery)}(?:\\s|$)`) : null;
+  if (phraseRe && phraseRe.test(normHeadline)) {
+    score += 70;
+  } else if (queryTokens.length > 1) {
+    const hits = queryTokens.filter((t) =>
+      new RegExp(`(?:^|\\s)${escapeRegExp(t)}(?:\\s|$)`).test(normHeadline)
+    ).length;
+    const ratio = hits / queryTokens.length;
+    if (hits === queryTokens.length) {
+      score += 45;
+    } else if (ratio >= 0.75) {
+      score += 20;
+    } else {
+      return reject();
+    }
+  } else {
+    return reject();
+  }
+
+  // Title-leading / structured review headline bonus
+  if (
+    normQuery &&
+    (normHeadline.startsWith(normQuery) ||
+      new RegExp(`^['"‘“]?${escapeRegExp(normQuery)}['"’”]?\\b`).test(normHeadline))
+  ) {
+    score += 15;
+  }
+
+  // Sequel mismatch guard
+  if (candidateMarkers.size > 0) {
+    if (!targetMarker) {
+      score -= 80;
+    } else if (!candidateMarkers.has(targetMarker)) {
+      score -= 110;
+    } else {
+      score += 25;
+    }
+  }
+
+  // Season-specific matching & mismatch guard
+  if (season != null && Number.isFinite(Number(season))) {
+    const targetSeason = Number(season);
+    const word = SEASON_NUMBER_WORDS[targetSeason];
+    const targetSeasonRe = word
+      ? new RegExp(`\\b(?:season|series)\\s*(?:0?${targetSeason}|${word})\\b|\\bs0?${targetSeason}\\b`, 'i')
+      : new RegExp(`\\b(?:season|series)\\s*0?${targetSeason}\\b|\\bs0?${targetSeason}\\b`, 'i');
+
+    const mentionedSeasons = new Set();
+    for (const m of cleanHeadline.matchAll(/\b(?:season|series)\s+(\d+|one|two|three|four|five|six|seven|eight|nine|ten)\b/gi)) {
+      const parsed = parseSeasonToken(m[1]);
+      if (parsed) mentionedSeasons.add(parsed);
+    }
+    for (const m of cleanHeadline.matchAll(/\bs(\d{1,2})(?:e\d{1,2})?\b/gi)) {
+      const parsed = Number(m[1]);
+      if (parsed) mentionedSeasons.add(parsed);
+    }
+
+    if (mentionedSeasons.size > 0 && !mentionedSeasons.has(targetSeason)) {
+      score -= 95;
+    } else if (targetSeasonRe.test(combinedRaw)) {
+      score += 45;
+    } else {
+      score -= 35;
+    }
+  }
+
+  // Non-film/TV media rejection
+  if (/\b(ps5|ps4|xbox|nintendo|switch|steam|pc\s+gamer|gameplay|video\s+game\s+review|game\s+review)\b/i.test(combinedRaw)) {
+    score -= 85;
+  }
+  if (/\b(book\s+review|novel\s+review|memoir|hardcover|paperback|audiobook|album\s+review|single\s+review|concert\s+review|broadway|west\s+end|stage\s+review|theatre\s+review|theater\s+review|opera\s+review|restaurant\s+review|cookbook|smartphone|laptop)\b/i.test(combinedRaw)) {
+    score -= 85;
+  }
+
+  // Media-type alignment
+  if (type === 'movie') {
+    if (
+      /\b(season\s+\d+|series\s+\d+\s+review|series\s+premiere|episode\s+\d+\s+recap|tv\s+review|television\s+review|miniseries)\b/i.test(combinedRaw) &&
+      !/\b(season|series|episode)\b/i.test(normQuery)
+    ) {
+      score -= 60;
+    }
+  } else if (type === 'series') {
+    if (/\b(season\s+\d+|series\s+\d+|tv\s+review|television|episodes?|miniseries|limited\s+series|showrunner|series\s+premiere|season\s+finale)\b/i.test(combinedRaw)) {
+      score += 20;
+    }
+  }
+
+  // Review signal
+  if (/\breview\b|★|stars\b|film summary|verdict/i.test(cleanHeadline)) {
+    score += 30;
+  } else if (isReviewSite) {
+    score += 10;
+  }
+
+  // Non-review fluff penalties
+  if (/\b(red carpet|fashion|best dressed|method dressing|trailer|teaser|box office|quiz|memes?|interview|podcast|oscar predictions|look at|ending explained|post[- ]credits|where to watch|how to watch|release date|cast and character|movies like|shows like|ranked|ranking|easter eggs)\b/i.test(cleanHeadline)) {
+    score -= 55;
+  }
+
+  // Context confirmation
+  const contextTerms = [
+    ...(Array.isArray(context.director) ? context.director.slice(0, 2) : []),
+    ...(Array.isArray(context.cast) ? context.cast.slice(0, 4) : []),
+    ...(context.network ? [context.network] : [])
+  ]
+    .map((t) => normalizeText(t))
+    .filter((t) => t.length >= 4);
+
+  if (contextTerms.some((term) => combinedNorm.includes(term))) {
+    score += 25;
+  }
+
+  // Explicit year mismatch in headline
+  const rYear = Number(releaseYear);
+  if (Number.isFinite(rYear) && rYear > 1900) {
+    for (const ym of cleanHeadline.matchAll(/\b(19\d\d|20\d\d)\b/g)) {
+      const mentionedYear = Number(ym[1]);
+      if (!normQuery.includes(String(mentionedYear)) && Math.abs(mentionedYear - rYear) > 1) {
+        score -= 55;
+        break;
+      }
+    }
+    if (item.pubYear) {
+      if (Math.abs(item.pubYear - rYear) <= 1) score += 20;
+      else if (item.pubYear < rYear - 1) score -= 55;
+      else if (type === 'movie' && item.pubYear > rYear + 2) score -= 25;
+    }
+  }
+
+  return {
+    title: cleanHeadline,
+    url: item.url,
+    publishedAt: item.pubDate,
+    starSnippet: (cleanHeadline.match(/(★+½?|\d+(?:\.\d+)?\/5\s*stars?)/i) || [])[1] || null,
+    score
+  };
+}
+
+async function fetchGoogleNewsOutlet(
+  siteDomain,
+  title,
+  year,
+  outletSuffixRegex,
+  extraKeywords = 'review',
+  scoreOptions = {}
+) {
+  const season = scoreOptions.season ?? null;
+  const seasonPart = season != null ? `"season ${season}"` : '';
+  const queries = [];
+  if (year) {
+    queries.push(`site:${siteDomain} "${title}" ${seasonPart} ${extraKeywords} ${year}`.replace(/\s+/g, ' ').trim());
+  }
+  queries.push(`site:${siteDomain} "${title}" ${seasonPart} ${extraKeywords}`.replace(/\s+/g, ' ').trim());
+  if (extraKeywords && !seasonPart) {
+    queries.push(`site:${siteDomain} "${title}"`.trim());
+  }
+
+  const seenUrls = new Set();
+  const scored = [];
+
+  const responses = await Promise.allSettled(
+    queries.slice(0, 2).map(async (q) => {
+      const rssUrl = `https://news.google.com/rss/search?q=${encodeURIComponent(q)}&hl=en-US&gl=US&ceid=US:en`;
+      const res = await fetchWithTimeout(rssUrl, { headers: { 'User-Agent': USER_AGENT } }, 5000);
+      if (!res.ok) return [];
+      return parseRssItems(await res.text());
+    })
+  );
+
+  for (const r of responses) {
+    if (r.status !== 'fulfilled') continue;
+    for (const item of r.value) {
+      if (!item.url || seenUrls.has(item.url)) continue;
+      seenUrls.add(item.url);
+      const s = scoreReviewCandidate(item, title, year, outletSuffixRegex, scoreOptions);
+      if (s.score >= MIN_REVIEW_SCORE) scored.push(s);
+    }
+  }
+
+  scored.sort((a, b) => b.score - a.score);
+  return {
+    primary: scored[0] || null,
+    alternates: scored.slice(1, 3)
+  };
+}
+
+async function fetchGuardianReview(title, year, type, scoreOptions = {}) {
+  const season = scoreOptions.season ?? null;
+  const searchQuery = season != null ? `${title} season ${season} review` : `${title} review`;
+  const searchUrl = `https://www.theguardian.com/search?q=${encodeURIComponent(searchQuery)}`;
+  const rssResult = await fetchGoogleNewsOutlet(
+    'theguardian.com',
+    title,
+    year,
+    /\s*[-–|]\s*The Guardian$/i,
+    'review',
+    { ...scoreOptions, type }
+  );
+  return {
+    outlet: 'The Guardian',
+    primary: rssResult.primary,
+    alternates: rssResult.alternates,
+    searchUrl
+  };
+}
+
+async function fetchRogerEbertReview(title, year, type = 'movie', scoreOptions = {}) {
+  const season = scoreOptions.season ?? null;
+  const searchQuery = season != null ? `${title} season ${season}` : title;
+  const searchUrl = `https://www.rogerebert.com/search?utf8=%E2%9C%93&q=${encodeURIComponent(searchQuery)}`;
+  const rssResult = await fetchGoogleNewsOutlet(
+    'rogerebert.com',
+    title,
+    year,
+    /\s*[-–|]\s*Roger Ebert$/i,
+    'review',
+    { ...scoreOptions, type, isReviewSite: true }
+  );
+  return {
+    outlet: 'RogerEbert.com',
+    primary: rssResult.primary,
+    alternates: rssResult.alternates,
+    searchUrl
+  };
+}
+
+async function fetchFallbackTopReviews(title, year, type, excludeOutlets, neededCount, scoreOptions = {}) {
+  if (neededCount <= 0) return [];
+  const cleanTitle = stripDiacritics(title).trim();
+  const kindWord = type === 'series' ? 'TV' : 'movie';
+  const season = scoreOptions.season ?? null;
+  const seasonPart = season != null ? `"season ${season}"` : '';
+  const queries = [
+    `intitle:"${cleanTitle}" ${seasonPart} review`.replace(/\s+/g, ' ').trim(),
+    `"${cleanTitle}" ${seasonPart} ${kindWord} review ${year || ''}`.replace(/\s+/g, ' ').trim()
+  ];
+
+  const byOutlet = new Map();
+  const seenUrls = new Set();
+
+  const responses = await Promise.allSettled(
+    queries.map(async (q) => {
+      const rssUrl = `https://news.google.com/rss/search?q=${encodeURIComponent(q)}&hl=en-US&gl=US&ceid=US:en`;
+      const res = await fetchWithTimeout(rssUrl, { headers: { 'User-Agent': USER_AGENT } }, 5000);
+      if (!res.ok) return [];
+      return parseRssItems(await res.text());
+    })
+  );
+
+  for (const r of responses) {
+    if (r.status !== 'fulfilled') continue;
+    for (const item of r.value) {
+      if (!item.url || seenUrls.has(item.url)) continue;
+      seenUrls.add(item.url);
+
+      let outletName = item.source;
+      if (!outletName) {
+        const tail = item.rawTitle.match(/\s+[-–|]\s+([^-–|]+)$/);
+        if (tail) outletName = tail[1].trim();
+      }
+      if (!outletName) continue;
+
+      const normOutlet = outletName.toLowerCase().trim();
+      if (excludeOutlets.has(normOutlet)) continue;
+
+      let sourceHost = '';
+      if (item.sourceUrl) {
+        try {
+          sourceHost = new URL(item.sourceUrl).hostname.toLowerCase();
+        } catch {
+          // ignore
+        }
+      }
+      if (sourceHost && EXCLUDED_REVIEW_HOSTS.has(sourceHost)) continue;
+
+      const suffixRe = new RegExp(`\\s*[-–|]\\s*${escapeRegExp(outletName)}$`, 'i');
+      const scored = scoreReviewCandidate(item, cleanTitle, year, suffixRe, { ...scoreOptions, type });
+      if (scored.score < MIN_REVIEW_SCORE) continue;
+
+      const prestige = TOP_REVIEW_OUTLETS.get(normOutlet);
+      const finalScore = scored.score + (prestige ? prestige.boost : 0);
+
+      if (!byOutlet.has(normOutlet)) {
+        byOutlet.set(normOutlet, {
+          outlet: outletName,
+          accent: prestige ? prestige.accent : '#38bdf8',
+          sourceHost,
+          candidates: []
+        });
+      }
+      byOutlet.get(normOutlet).candidates.push({ ...scored, finalScore });
+    }
+  }
+
+  const rankedOutlets = [...byOutlet.values()]
+    .map((group) => {
+      group.candidates.sort((a, b) => b.finalScore - a.finalScore);
+      return {
+        ...group,
+        bestScore: group.candidates[0].finalScore
+      };
+    })
+    .sort((a, b) => b.bestScore - a.bestScore)
+    .slice(0, neededCount);
+
+  return rankedOutlets.map((group, idx) => {
+    const primary = group.candidates[0];
+    const alternates = group.candidates.slice(1, 2);
+    const seasonSearch = season != null ? ` season ${season}` : '';
+    const searchUrl = group.sourceHost
+      ? `https://www.google.com/search?q=${encodeURIComponent(`site:${group.sourceHost} "${title}"${seasonSearch} review`)}`
+      : `https://www.google.com/search?q=${encodeURIComponent(`"${group.outlet}" "${title}"${seasonSearch} review`)}`;
+    return {
+      id: `fallback-${idx}-${group.outlet.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
+      outlet: group.outlet,
+      accent: group.accent,
+      primary,
+      alternates,
+      searchUrl
+    };
+  });
+}
+
+async function fetchReviewsForTitle({ title, year, type, season = null, context = {} }) {
+  const scoreOptions = { type, season, context };
+  const excludeOutlets = new Set(['the guardian', 'guardian', 'rogerebert.com', 'roger ebert']);
+
+  const [guardianRes, ebertRes, fallbackRes] = await Promise.allSettled([
+    fetchGuardianReview(title, year, type, scoreOptions),
+    fetchRogerEbertReview(title, year, type, scoreOptions),
+    fetchFallbackTopReviews(title, year, type, excludeOutlets, 2, scoreOptions)
+  ]);
+
+  const guardian = guardianRes.status === 'fulfilled' ? guardianRes.value : {
+    outlet: 'The Guardian',
+    primary: null,
+    alternates: [],
+    searchUrl: `https://www.theguardian.com/search?q=${encodeURIComponent(`${title} review`)}`
+  };
+  const rogerEbert = ebertRes.status === 'fulfilled' ? ebertRes.value : {
+    outlet: 'RogerEbert.com',
+    primary: null,
+    alternates: [],
+    searchUrl: `https://www.rogerebert.com/search?utf8=%E2%9C%93&q=${encodeURIComponent(title)}`
+  };
+  const fallbacks = fallbackRes.status === 'fulfilled' ? fallbackRes.value : [];
+
+  const reviewItems = [];
+  if (guardian.primary) {
+    reviewItems.push({ ...guardian, id: 'guardian', accent: '#fbbf24' });
+  }
+  if (rogerEbert.primary) {
+    reviewItems.push({ ...rogerEbert, id: 'ebert', accent: '#ef4444' });
+  }
+  for (const fb of fallbacks) {
+    if (reviewItems.length >= 2) break;
+    reviewItems.push(fb);
+  }
+
+  return {
+    items: reviewItems,
+    guardian,
+    rogerEbert,
+    season: season != null ? Number(season) : null
+  };
+}
+
+function buildSerializdShowUrl(title, tmdbId) {
+  if (!tmdbId) {
+    return `https://www.serializd.com/search?q=${encodeURIComponent(title)}`;
+  }
+  const slug = stripDiacritics(title)
+    .replace(/&/g, 'and')
+    .replace(/[’']/g, '')
+    .replace(/[^a-zA-Z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+  return slug
+    ? `https://www.serializd.com/show/${slug}-${tmdbId}`
+    : `https://www.serializd.com/show/${tmdbId}`;
+}
+
+function buildSeasons(videos = []) {
+  if (!Array.isArray(videos) || !videos.length) return [];
+  const regular = videos.filter((v) => Number(v.season) > 0);
+  const pool = regular.length ? regular : videos;
+  const map = new Map();
+  for (const ep of pool) {
+    const seasonNum = Number(ep.season) || 0;
+    if (!map.has(seasonNum)) map.set(seasonNum, []);
+    map.get(seasonNum).push({
+      id: ep.id || `${seasonNum}:${ep.episode || ep.number || 0}`,
+      season: seasonNum,
+      episode: Number(ep.episode || ep.number) || 0,
+      name: ep.name || ep.title || `Episode ${ep.episode || ep.number || ''}`,
+      overview: ep.overview || ep.description || '',
+      thumbnail: ep.thumbnail || '',
+      released: ep.released || ep.firstAired || ''
+    });
+  }
+  return [...map.entries()]
+    .sort((a, b) => a[0] - b[0])
+    .map(([season, episodes]) => ({
+      season,
+      episodes: episodes.sort((a, b) => a.episode - b.episode)
+    }));
+}
+
+export async function getTitleCore(type, imdbId) {
+  const normType = type === 'series' ? 'series' : 'movie';
+  const fullCacheKey = `title:${normType}:${imdbId}`;
+  const fullCached = getCache(fullCacheKey);
+  if (fullCached) {
+    return {
+      ...fullCached,
+      enrichmentPending: false
+    };
+  }
+
+  const coreCacheKey = `title-core:${normType}:${imdbId}`;
+  const coreCached = getCache(coreCacheKey);
+  if (coreCached) {
+    return {
+      ...coreCached,
+      enrichmentPending: true
+    };
+  }
+
+  const [cinemetaRes, tvmazeRes] = await Promise.allSettled([
+    fetchCinemeta(normType, imdbId),
+    normType === 'series' ? fetchTVMaze(imdbId) : Promise.resolve(null)
+  ]);
+
+  const meta = cinemetaRes.status === 'fulfilled' ? cinemetaRes.value : null;
+  const tvmaze = tvmazeRes.status === 'fulfilled' ? tvmazeRes.value : null;
+
+  if (!meta && !tvmaze) {
+    const err = new Error('Title metadata not found from upstream providers');
+    err.statusCode = 404;
+    throw err;
+  }
+
+  const title = meta?.name || tvmaze?.name || imdbId;
+  const year = String(
+    meta?.year || meta?.releaseInfo || (tvmaze?.premiered ? tvmaze.premiered.slice(0, 4) : '')
+  ).slice(0, 4);
+  const tmdbId = meta?.moviedb_id || null;
+
+  const imdbScore =
+    (meta?.imdbRating ? String(meta.imdbRating) : null) ||
+    (tvmaze?.rating?.average ? String(tvmaze.rating.average) : null);
+  const metaDesc = (meta?.description || '').trim();
+  const tvDesc = tvmaze?.summary ? decodeHtml(tvmaze.summary) : '';
+  const isTruncated = /\.\.\.$|…$/.test(metaDesc);
+  const description =
+    (!isTruncated && metaDesc) ||
+    (tvDesc && tvDesc.length > metaDesc.length ? tvDesc : '') ||
+    metaDesc ||
+    'No synopsis available.';
+
+  const genres =
+    (Array.isArray(meta?.genres) && meta.genres.length && meta.genres) ||
+    (Array.isArray(meta?.genre) && meta.genre.length && meta.genre) ||
+    (Array.isArray(tvmaze?.genres) && tvmaze.genres) ||
+    [];
+
+  const socialPlatform = normType === 'series' ? 'Serializd' : 'Letterboxd';
+  const socialUrl =
+    normType === 'series'
+      ? buildSerializdShowUrl(title, tmdbId)
+      : `https://letterboxd.com/imdb/${imdbId}/`;
+
+  const corePayload = {
+    imdbId,
+    tmdbId,
+    type: normType,
+    title,
+    year,
+    releaseInfo: meta?.releaseInfo || year,
+    runtime: meta?.runtime || (tvmaze?.averageRuntime ? `${tvmaze.averageRuntime} min` : ''),
+    status: meta?.status || tvmaze?.status || '',
+    network: tvmaze?.webChannel?.name || tvmaze?.network?.name || '',
+    country: meta?.country || '',
+    description,
+    awards: meta?.awards || '',
+    genres,
+    director: Array.isArray(meta?.director) ? meta.director : [],
+    writer: Array.isArray(meta?.writer) ? meta.writer : [],
+    cast: Array.isArray(meta?.cast) ? meta.cast : [],
+    artwork: {
+      poster: meta?.poster || tvmaze?.image?.original || tvmaze?.image?.medium || `https://images.metahub.space/poster/medium/${imdbId}/img`,
+      background: meta?.background || `https://images.metahub.space/background/medium/${imdbId}/img`,
+      logo: meta?.logo || `https://images.metahub.space/logo/medium/${imdbId}/img`
+    },
+    ratings: {
+      social: {
+        platform: socialPlatform,
+        communityScore: null,
+        communityCount: null,
+        url: socialUrl
+      },
+      imdb: {
+        score: imdbScore,
+        url: `https://www.imdb.com/title/${imdbId}/`
+      },
+      rottenTomatoes: {
+        tomatometer: null,
+        audienceScore: null,
+        reviewCount: null,
+        averageRating: null,
+        certified: false,
+        url: `https://www.rottentomatoes.com/search?search=${encodeURIComponent(title)}`
+      },
+      metacritic: {
+        score: null
+      },
+      tvmaze: {
+        score: tvmaze?.rating?.average ? String(tvmaze.rating.average) : null,
+        url: tvmaze?.url || null
+      }
+    },
+    reviews: {
+      items: [],
+      guardian: { outlet: 'The Guardian', primary: null, alternates: [] },
+      rogerEbert: { outlet: 'RogerEbert.com', primary: null, alternates: [] },
+      season: null
+    },
+    seasons: normType === 'series' ? buildSeasons(meta?.videos || []) : []
+  };
+
+  setCache(coreCacheKey, corePayload, TITLE_TTL_MS);
+  return {
+    ...corePayload,
+    enrichmentPending: true
+  };
+}
+
+export async function enrichTitleDetails(type, imdbId, titleHint = '', yearHint = '') {
+  const normType = type === 'series' ? 'series' : 'movie';
+  const cacheKey = `title:${normType}:${imdbId}`;
+  const cached = getCache(cacheKey);
+  if (cached) {
+    return {
+      ...cached,
+      enrichmentPending: false
+    };
+  }
+
+  let core = null;
+  try {
+    core = await getTitleCore(normType, imdbId);
+  } catch (err) {
+    if (!titleHint) throw err;
+  }
+
+  const title = core?.title || String(titleHint || imdbId).trim();
+  const year = core?.year || String(yearHint || '').slice(0, 4);
+  const context = {
+    director: core?.director || [],
+    cast: core?.cast || [],
+    network: core?.network || ''
+  };
+
+  const [rtRes, wikiRes, lbRes, reviewsRes] = await Promise.allSettled([
+    fetchRottenTomatoes(title, year, normType),
+    fetchWikipediaReception(title, year, normType),
+    normType === 'movie' ? fetchLetterboxdRating(title, year, imdbId) : Promise.resolve(null),
+    fetchReviewsForTitle({ title, year, type: normType, context })
+  ]);
+
+  const rt = rtRes.status === 'fulfilled' && rtRes.value ? rtRes.value : {
+    tomatometer: null,
+    audienceScore: null,
+    reviewCount: null,
+    averageRating: null,
+    certified: false,
+    pageMatched: false,
+    url: `https://www.rottentomatoes.com/search?search=${encodeURIComponent(title)}`,
+    source: 'fallback'
+  };
+  const wiki = wikiRes.status === 'fulfilled' ? wikiRes.value : null;
+  const lb = lbRes.status === 'fulfilled' ? lbRes.value : null;
+  const reviews = reviewsRes.status === 'fulfilled'
+    ? reviewsRes.value
+    : (core?.reviews || {
+      items: [],
+      guardian: { outlet: 'The Guardian', primary: null, alternates: [] },
+      rogerEbert: { outlet: 'RogerEbert.com', primary: null, alternates: [] },
+      season: null
+    });
+
+  const tomatometer = core?.ratings?.rottenTomatoes?.tomatometer || rt.tomatometer || (!rt.pageMatched ? wiki?.rtPercent : null) || null;
+  const metacritic = core?.ratings?.metacritic?.score || wiki?.metacritic || null;
+
+  const wikiDesc = (wiki?.description || '').trim();
+  const coreDesc = !core || core.description === 'No synopsis available.' ? '' : core.description;
+  const isTruncated = /\.\.\.$|…$/.test(coreDesc);
+  const description =
+    (!isTruncated && coreDesc) ||
+    (wikiDesc && wikiDesc.length > coreDesc.length ? wikiDesc : '') ||
+    coreDesc ||
+    wikiDesc ||
+    'No synopsis available.';
+
+  const socialUrl =
+    normType === 'series'
+      ? (core?.ratings?.social?.url || buildSerializdShowUrl(title, core?.tmdbId || null))
+      : (lb?.url || core?.ratings?.social?.url || `https://letterboxd.com/imdb/${imdbId}/`);
+  const communityScore =
+    normType === 'movie'
+      ? (lb?.score ?? core?.ratings?.social?.communityScore ?? null)
+      : null;
+  const communityCount = normType === 'movie' ? (lb?.count ?? null) : null;
+
+  const payload = {
+    ...(core || { imdbId, type: normType, title, year, seasons: [] }),
+    description,
+    ratings: {
+      ...(core?.ratings || {}),
+      social: {
+        ...(core?.ratings?.social || { platform: normType === 'series' ? 'Serializd' : 'Letterboxd' }),
+        communityScore,
+        communityCount,
+        url: socialUrl
+      },
+      rottenTomatoes: {
+        tomatometer,
+        audienceScore: rt.audienceScore || null,
+        reviewCount: rt.reviewCount || null,
+        averageRating: rt.averageRating || null,
+        certified: Boolean(rt.certified),
+        url: rt.url
+      },
+      metacritic: {
+        score: metacritic
+      }
+    },
+    reviews
+  };
+  delete payload.enrichmentPending;
+
+  if (core) {
+    setCache(cacheKey, payload, TITLE_TTL_MS);
+  }
+  return {
+    ...payload,
+    enrichmentPending: false
+  };
+}
+
+export async function getSeriesSeasonReviews(imdbId, titleHint = '', seasonParam = null) {
+  const seasonNum = seasonParam != null && seasonParam !== '' && seasonParam !== 'all'
+    ? Number(seasonParam)
+    : null;
+
+  if (seasonNum == null || !Number.isInteger(seasonNum) || seasonNum <= 0) {
+    const full = await enrichTitleDetails('series', imdbId, titleHint);
+    return full.reviews;
+  }
+
+  const cacheKey = `reviews:series:${imdbId}:s${seasonNum}`;
+  const cached = getCache(cacheKey);
+  if (cached) return cached;
+
+  let core = null;
+  try {
+    core = await getTitleCore('series', imdbId);
+  } catch (err) {
+    if (!titleHint) throw err;
+  }
+
+  const title = core?.title || String(titleHint || imdbId).trim();
+  const seasonObj = (core?.seasons || []).find((s) => s.season === seasonNum);
+  const firstRelease = seasonObj?.episodes?.find((e) => e.released)?.released || '';
+  const seasonYear = firstRelease ? String(firstRelease).slice(0, 4) : (core?.year || '');
+
+  const reviews = await fetchReviewsForTitle({
+    title,
+    year: seasonYear || core?.year || '',
+    type: 'series',
+    season: seasonNum,
+    context: {
+      director: core?.director || [],
+      cast: core?.cast || [],
+      network: core?.network || ''
+    }
+  });
+
+  setCache(cacheKey, reviews, TITLE_TTL_MS);
+  return reviews;
+}
+
+// 7. CORS-safe Image Proxy
+export async function handleImageProxy(targetUrl) {
+  if (!targetUrl) {
+    return new Response(JSON.stringify({ error: 'Missing url parameter' }), {
+      status: 400,
+      headers: { 'Content-Type': 'application/json; charset=utf-8' }
+    });
+  }
+
+  let parsed;
+  try {
+    parsed = new URL(targetUrl);
+  } catch {
+    return new Response(JSON.stringify({ error: 'Invalid URL' }), {
+      status: 400,
+      headers: { 'Content-Type': 'application/json; charset=utf-8' }
+    });
+  }
+
+  if (parsed.protocol !== 'https:' || !IMAGE_HOST_ALLOWLIST.has(parsed.hostname)) {
+    return new Response(JSON.stringify({ error: 'Host not allowlisted' }), {
+      status: 403,
+      headers: { 'Content-Type': 'application/json; charset=utf-8' }
+    });
+  }
+
+  try {
+    const upstream = await fetchWithTimeout(parsed.toString(), {
+      headers: { 'User-Agent': BROWSER_UA, Accept: 'image/*,*/*' }
+    }, 8000);
+    if (!upstream.ok) {
+      return new Response(null, { status: upstream.status });
+    }
+    const contentType = upstream.headers.get('content-type') || 'image/jpeg';
+    if (!contentType.startsWith('image/')) {
+      return new Response(JSON.stringify({ error: 'Upstream resource is not an image' }), {
+        status: 415,
+        headers: { 'Content-Type': 'application/json; charset=utf-8' }
+      });
+    }
+    return new Response(upstream.body, {
+      status: 200,
+      headers: {
+        'Content-Type': contentType,
+        'Access-Control-Allow-Origin': '*',
+        'Cache-Control': 'public, max-age=86400'
+      }
+    });
+  } catch (err) {
+    return new Response(JSON.stringify({ error: err?.message || 'Image fetch failed' }), {
+      status: 502,
+      headers: { 'Content-Type': 'application/json; charset=utf-8' }
+    });
+  }
+}

@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CineSpace — Frame Analyzer &amp; Search</title>
+  <title>CineSpace — Watchlist, Ratings, Subtitles &amp; Frame Analyzer</title>
   <link rel="icon" href="./favicon.ico" sizes="any" />
   <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png" />
   <link rel="icon" type="image/png" sizes="16x16" href="./favicon-16.png" />
@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="./styles.css" />
   <link rel="stylesheet" href="./frames.css" />
 </head>
-<body data-mood="default" data-media-type="none">
+<body data-mood="default" data-media-type="none" data-theme="dark">
   <div class="ambient-layer" aria-hidden="true">
     <div id="ambient-backdrop" class="ambient-backdrop"></div>
     <div id="ambient-glow" class="ambient-glow"></div>
@@ -23,10 +23,10 @@
     <div class="ambient-vignette"></div>
   </div>
 
-  <!-- Minimal Top Bar: Brand + Search + Analyzer + Proxy Settings -->
+  <!-- Top Navigation -->
   <header class="topbar">
     <div class="topbar-inner">
-      <button id="brand-home-btn" class="brand" type="button" title="CineSpace Frame Analyzer">
+      <button id="brand-home-btn" class="brand" type="button" title="Home">
         <svg class="brand-aperture" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
           <rect x="3" y="4" width="18" height="16" rx="3" />
           <circle cx="12" cy="12" r="3.5" />
@@ -57,7 +57,7 @@
       </div>
 
       <div class="nav-actions">
-        <button id="open-frames-btn" class="nav-btn active" type="button" title="Analyze a movie or show frame">
+        <button id="open-frames-btn" class="nav-btn" type="button" title="Analyze a movie or show frame">
           <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
             <rect x="2.5" y="4.5" width="19" height="15" rx="2.5" />
             <circle cx="8.5" cy="9.5" r="1.5" />
@@ -65,7 +65,14 @@
           </svg>
           <span>Analyze</span>
         </button>
-        <button id="open-sync-btn" class="nav-btn nav-btn-icon" type="button" aria-label="Proxy settings" title="Proxy Settings">
+        <button id="open-watchlist-btn" class="nav-btn" type="button" title="Open Watchlist">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
+          </svg>
+          <span>Watchlist</span>
+          <span id="watchlist-count" class="nav-count">0</span>
+        </button>
+        <button id="open-sync-btn" class="nav-btn nav-btn-icon" type="button" aria-label="Settings" title="Settings">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
             <path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" />
             <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
@@ -89,7 +96,48 @@
       </div>
     </section>
 
-    <!-- Title View (Search Result) -->
+    <!-- Home Stage -->
+    <section id="home-stage" class="home-stage">
+      <div class="home-intro">
+        <h1 class="home-title">What are you watching?</h1>
+        <p class="home-sub">Explore ratings and critic reviews, save to your watchlist, download subtitles, and break down film frames.</p>
+      </div>
+
+      <section id="home-watchlist-wrap" class="home-section">
+        <div class="section-head">
+          <div class="section-head-left">
+            <h2>Watchlist</h2>
+            <div id="home-watchlist-filters" class="shelf-filter-row" role="tablist" aria-label="Filter watchlist">
+              <button class="filter-chip active" data-wl-filter="all" type="button">All</button>
+              <button class="filter-chip" data-wl-filter="movie" type="button">Movies</button>
+              <button class="filter-chip" data-wl-filter="series" type="button">Series</button>
+            </div>
+          </div>
+          <button id="watchlist-view-all" class="text-link-btn" type="button">View all &rarr;</button>
+        </div>
+        <div id="home-watchlist" class="poster-grid"></div>
+        <div id="home-watchlist-empty" class="home-empty-hint hidden">
+          No titles in your watchlist yet. Search above and add films or series to keep track of them here.
+        </div>
+      </section>
+
+      <section id="home-history-wrap" class="home-section hidden">
+        <div class="section-head">
+          <h2>Recently Viewed</h2>
+          <button id="clear-history-btn" class="text-link-btn" type="button">Clear</button>
+        </div>
+        <div id="home-history" class="poster-grid"></div>
+      </section>
+
+      <section class="home-section">
+        <div class="section-head">
+          <h2>Curated</h2>
+        </div>
+        <div id="quick-picks" class="poster-grid"></div>
+      </section>
+    </section>
+
+    <!-- Title Detail Stage -->
     <section id="title-stage" class="title-stage hidden">
       <div class="hero-stage">
         <div class="poster-col">
@@ -97,15 +145,34 @@
             <img id="title-poster" alt="Poster" />
           </div>
         </div>
+
         <div class="hero-info">
           <div id="meta-line" class="meta-line"></div>
+
           <div class="title-lockup">
             <img id="title-logo" class="title-logo hidden" alt="" />
             <h1 id="title-heading" class="title-heading"></h1>
           </div>
+
           <div id="genre-pills" class="genre-pills"></div>
+
           <div class="action-bar">
-            <button id="open-frame-analyze-btn" class="title-action-chip" type="button">
+            <button id="watchlist-toggle-btn" class="watchlist-toggle-btn" type="button" aria-pressed="false">
+              <svg id="watchlist-toggle-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true">
+                <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
+              </svg>
+              <span id="watchlist-toggle-label">+ Watchlist</span>
+            </button>
+
+            <button id="open-subs-btn" type="button" title="Search and download subtitles">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <rect x="2" y="4" width="20" height="16" rx="3" />
+                <path d="M7 15h4M13 15h4M7 11h10" />
+              </svg>
+              <span>Subtitles</span>
+            </button>
+
+            <button id="open-frame-analyze-btn" class="title-action-chip" type="button" title="Analyze a frame from this title">
               <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                 <rect x="2.5" y="4.5" width="19" height="15" rx="2.5" />
                 <circle cx="12" cy="12" r="3" />
@@ -184,15 +251,29 @@
         <article class="panel reviews-panel">
           <div class="panel-head">
             <h2>Reviews</h2>
-            <span id="reviews-sub-pill" class="opt-tag">Critics</span>
+            <select id="review-season-select" class="review-season-select hidden" aria-label="Filter reviews by season">
+              <option value="all">Overall</option>
+            </select>
           </div>
           <div id="critic-cards" class="critic-cards"></div>
         </article>
       </div>
+
+      <!-- Episodes (Series only) -->
+      <section id="seasons-panel" class="panel seasons-panel hidden">
+        <div class="panel-head">
+          <div>
+            <h2>Episodes</h2>
+            <p id="season-count-text" class="panel-sub"></p>
+          </div>
+        </div>
+        <div id="season-tabs" class="season-tabs"></div>
+        <div id="episodes-grid" class="episodes-grid"></div>
+      </section>
     </section>
 
-    <!-- Primary Frame Analyzer Stage -->
-    <section id="frames-stage" class="frames-stage" aria-label="Frame Analyzer">
+    <!-- Frame Analyzer Stage -->
+    <section id="frames-stage" class="frames-stage hidden" aria-label="Frame Analyzer">
       <div class="frames-head">
         <div>
           <h1 class="frames-title">Frame Analyzer</h1>
@@ -266,7 +347,8 @@
                   <path d="M6 9l6 6 6-6" />
                 </svg>
               </div>
-              <button id="frame-thinking-btn" class="frame-thinking-btn" type="button" title="Toggle thinking depth">Low</button>
+              <button id="frame-thinking-btn" class="frame-thinking-btn" type="button" title="Cycle thinking depth">Low</button>
+              <button id="frame-save-btn" class="small-btn hidden" type="button">Save</button>
             </div>
 
             <div id="frame-progress-note" class="frame-progress-note hidden"></div>
@@ -427,27 +509,156 @@
           </div>
         </section>
       </div>
+
+      <!-- Synced Saved Analyses -->
+      <section id="frame-history-section" class="frames-history-section hidden">
+        <div class="section-head">
+          <h2>Recent Analyses</h2>
+          <span id="frame-history-count" class="frames-history-count"></span>
+        </div>
+        <div id="frame-history-grid" class="frame-history-grid"></div>
+      </section>
     </section>
   </main>
 
-  <!-- Minimal Proxy Settings Modal -->
+  <!-- Watchlist Slide-Over Drawer -->
+  <aside id="watchlist-drawer" class="drawer hidden" aria-hidden="true">
+    <div class="drawer-backdrop" data-close="watchlist"></div>
+    <div class="drawer-panel">
+      <div class="drawer-head">
+        <h2>Watchlist</h2>
+        <button class="icon-btn" data-close="watchlist" type="button" aria-label="Close watchlist">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="drawer-filters" id="watchlist-filters">
+        <button class="filter-chip active" data-wl-filter="all" type="button">All</button>
+        <button class="filter-chip" data-wl-filter="movie" type="button">Movies</button>
+        <button class="filter-chip" data-wl-filter="series" type="button">Series</button>
+      </div>
+      <div id="watchlist-list" class="library-list"></div>
+    </div>
+  </aside>
+
+  <!-- Subtitles Slide-Over Drawer -->
+  <aside id="subs-drawer" class="drawer hidden" aria-hidden="true">
+    <div class="drawer-backdrop" data-close="subs"></div>
+    <div class="drawer-panel">
+      <div class="drawer-head">
+        <div class="subs-head-meta">
+          <h2 id="subs-drawer-title">Subtitles</h2>
+          <div id="subs-drawer-sub"></div>
+          <span id="subs-mode-badge" class="mode-downloads">Browser Download</span>
+        </div>
+        <div class="subs-head-actions">
+          <button class="icon-btn" data-close="subs" type="button" aria-label="Close subtitles">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="subs-controls">
+        <div class="subs-controls-row">
+          <select id="subs-lang-select" aria-label="Subtitle language"></select>
+          <input id="subs-filter-input" type="search" placeholder="Filter releases…" aria-label="Filter subtitle releases" />
+          <select id="subs-sort-select" aria-label="Sort subtitles">
+            <option value="score">Best Match</option>
+            <option value="rating">Highest Rated</option>
+            <option value="downloads">Most Downloaded</option>
+            <option value="provider">Provider</option>
+          </select>
+        </div>
+        <div id="subs-se-row" class="hidden">
+          <label for="subs-season-input">Season</label>
+          <input id="subs-season-input" type="number" min="0" value="1" />
+          <label for="subs-episode-input">Episode</label>
+          <input id="subs-episode-input" type="number" min="0" value="1" />
+          <button id="subs-se-search-btn" class="small-btn small-btn-accent" type="button">Search S/E</button>
+        </div>
+      </div>
+
+      <div id="subs-provider-chips"></div>
+      <div id="subs-results"></div>
+    </div>
+  </aside>
+
+  <!-- Subtitle Preview Modal -->
+  <div id="sub-preview-modal" class="modal hidden" aria-hidden="true">
+    <div class="drawer-backdrop" data-close="sub-preview"></div>
+    <div class="modal-card">
+      <div class="drawer-head">
+        <div class="subs-head-meta">
+          <h2 id="sub-preview-title">Subtitle Preview</h2>
+          <div id="sub-preview-meta"></div>
+        </div>
+        <button class="icon-btn" data-close="sub-preview" type="button" aria-label="Close subtitle preview">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <pre id="sub-preview-content" class="preview-code"></pre>
+      <div class="modal-actions">
+        <button class="small-btn" data-close="sub-preview" type="button">Close</button>
+        <button id="sub-preview-fetch-btn" class="nav-btn nav-btn-accent" type="button">Download</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
   <div id="sync-modal" class="modal hidden" aria-hidden="true">
     <div class="drawer-backdrop" data-close="sync"></div>
     <div class="modal-card">
       <div class="drawer-head">
-        <h2>CineSpace Proxy</h2>
+        <h2>Settings</h2>
         <button class="icon-btn" data-close="sync" type="button" aria-label="Close settings">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 6L6 18M6 6l12 12"/></svg>
         </button>
       </div>
       <div class="modal-body">
         <div class="form-group">
+          <label>Appearance</label>
+          <div class="theme-segmented" role="group" aria-label="Theme">
+            <button id="theme-btn-dark" class="theme-seg-btn active" data-theme-choice="dark" type="button">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+              </svg>
+              <span>Dark</span>
+            </button>
+            <button id="theme-btn-light" class="theme-seg-btn" data-theme-choice="light" type="button">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <circle cx="12" cy="12" r="5" />
+                <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" />
+              </svg>
+              <span>Light</span>
+            </button>
+          </div>
+        </div>
+
+        <hr class="modal-divider" />
+
+        <div class="form-group">
           <label for="cfg-proxy-url">Cloudflare Worker Proxy URL</label>
           <input id="cfg-proxy-url" type="url" placeholder="https://cinespace-proxy.yourname.workers.dev" />
-          <small>Your Gemini API key stays hidden inside the Worker's encrypted secret — never exposed in GitHub or the browser.</small>
+          <small>Overrides the default Worker endpoint for metadata, synced watchlist, subtitles, and frame analysis.</small>
         </div>
+
+        <div class="form-group">
+          <label for="cfg-gemini-model">Gemini Model</label>
+          <select id="cfg-gemini-model">
+            <option value="gemini-helium">Gemini Helium (Fast, default)</option>
+            <option value="gemini-4-neon">Gemini 4 Neon (Frontier balanced)</option>
+            <option value="gemini-4-carbon">Gemini 4 Carbon (Deepest reasoning)</option>
+            <option value="gemini-3.8-flash">Gemini 3.8 Flash (Workhorse)</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="cfg-sub-lang">Default Subtitle Language</label>
+          <select id="cfg-sub-lang"></select>
+        </div>
+
         <div class="modal-actions">
-          <button id="save-settings-btn" class="nav-btn nav-btn-accent" type="button">Save &amp; Connect</button>
+          <span id="cfg-health-status" class="cfg-health-status"></span>
+          <button id="save-settings-btn" class="nav-btn nav-btn-accent" type="button">Save</button>
         </div>
       </div>
     </div>
@@ -456,6 +667,7 @@
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
   <script src="./config.js"></script>
+  <script src="./subtitles.js"></script>
   <script src="./frames.js"></script>
   <script src="./app.js"></script>
 </body>

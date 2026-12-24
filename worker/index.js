@@ -1,8 +1,23 @@
-'use strict';
-
 // CineSpace Cloudflare Worker Proxy
-// Holds GEMINI_API_KEY strictly as a secret (`wrangler secret put GEMINI_API_KEY`).
-// Never commit real API keys to git or wrangler.toml.
+// Holds GEMINI_API_KEY and GITHUB_TOKEN strictly as Worker secrets
+// (`wrangler secret put GEMINI_API_KEY`, `wrangler secret put GITHUB_TOKEN`).
+// Never commit real secrets to git or wrangler.toml, and never leak them in logs/responses.
+
+import { hasGithubDb, readJsonFile, updateJsonFile } from './lib/github_db.js';
+import {
+  searchTitles,
+  getTitleCore,
+  enrichTitleDetails,
+  getSeriesSeasonReviews,
+  handleImageProxy
+} from './lib/metadata.js';
+import {
+  getLanguages,
+  searchSubtitles,
+  searchSubtitlesStream,
+  previewSubtitle,
+  downloadSubtitlePayload
+} from './subtitles/service.js';
 
 const AVAILABLE_MODELS = [
   { id: 'gemini-helium', label: 'Gemini Helium (Fast, default)' },
@@ -12,13 +27,23 @@ const AVAILABLE_MODELS = [
 ];
 
 const DEFAULT_MODEL = 'gemini-helium';
-const RATE_WINDOW_MS = 10 * 60 * 1000;
-const RATE_MAX_CALLS = 20;
+const WATCHLIST_FILE = 'watchlist.json';
+const HISTORY_FILE = 'history.json';
+const FRAMES_FILE = 'frames.json';
+const MAX_HISTORY_ITEMS = 20;
+const MAX_SAVED_FRAMES = 40;
+const MAX_THUMBNAIL_CHARS = 280000;
+
+const RATE_LIMITS = {
+  gemini: { windowMs: 10 * 60 * 1000, max: 20 },
+  write: { windowMs: 10 * 60 * 1000, max: 60 },
+  read: { windowMs: 10 * 60 * 1000, max: 180 }
+};
 const rateBuckets = new Map();
 
 function getCorsHeaders(request, env) {
   const origin = request.headers.get('Origin') || '';
-  const configured = (env.ALLOWED_ORIGIN || 'https://akshitt.github.io').trim();
+  const configured = String(env?.ALLOWED_ORIGIN || 'https://akshitt.github.io').trim();
   const allowed =
     !origin ||
     origin === configured ||
@@ -26,10 +51,20 @@ function getCorsHeaders(request, env) {
 
   return {
     'Access-Control-Allow-Origin': allowed ? (origin || configured) : configured,
-    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+    'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS',
     'Access-Control-Allow-Headers': 'Content-Type',
-    'Vary': 'Origin'
+    'Access-Control-Expose-Headers': 'Content-Disposition',
+    Vary: 'Origin'
   };
+}
+
+function redactSecrets(message, env) {
+  let out = String(message || 'Internal error');
+  for (const raw of [env?.GEMINI_API_KEY, env?.GITHUB_TOKEN]) {
+    const secret = String(raw || '').trim();
+    if (secret) out = out.split(secret).join('[redacted]');
+  }
+  return out;
 }
 
 function jsonResponse(payload, status, corsHeaders) {
@@ -43,15 +78,36 @@ function jsonResponse(payload, status, corsHeaders) {
   });
 }
 
-function checkRateLimit(request) {
+async function readJsonBody(request) {
+  const text = await request.text();
+  if (!text || !text.trim()) return {};
+  try {
+    return JSON.parse(text);
+  } catch {
+    const err = new Error('Invalid JSON request body.');
+    err.statusCode = 400;
+    throw err;
+  }
+}
+
+function checkRateLimit(request, bucketName) {
+  const cfg = RATE_LIMITS[bucketName] || RATE_LIMITS.read;
   const ip = request.headers.get('CF-Connecting-IP') || 'anon';
+  const key = `${bucketName}:${ip}`;
   const now = Date.now();
-  const entry = rateBuckets.get(ip);
+
+  if (rateBuckets.size > 1000) {
+    for (const [k, v] of rateBuckets) {
+      if (now > v.resetAt) rateBuckets.delete(k);
+    }
+  }
+
+  const entry = rateBuckets.get(key);
   if (!entry || now > entry.resetAt) {
-    rateBuckets.set(ip, { count: 1, resetAt: now + RATE_WINDOW_MS });
+    rateBuckets.set(key, { count: 1, resetAt: now + cfg.windowMs });
     return true;
   }
-  if (entry.count >= RATE_MAX_CALLS) return false;
+  if (entry.count >= cfg.max) return false;
   entry.count += 1;
   return true;
 }
@@ -73,6 +129,24 @@ function sanitizeHex(val) {
   return '#8A7FA8';
 }
 
+function sanitizeDownloadFilename(name) {
+  const raw = String(name || 'subtitle.srt')
+    .replace(/[\r\n\t"]/g, '')
+    .replace(/^.*[\\/]/, '')
+    .normalize('NFKD')
+    .replace(/[^\x20-\x7E]/g, '')
+    .replace(/[<>:|?*\\/]/g, '_')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  const extMatch = raw.match(/\.(srt|vtt|ass|ssa)$/i);
+  const ext = extMatch ? extMatch[0].toLowerCase() : '.srt';
+  let base = extMatch ? raw.slice(0, -extMatch[0].length) : raw;
+  base = base.replace(/^\.+|\.+$/g, '').trim().slice(0, 140);
+  if (!base) base = 'subtitle';
+  return `${base}${ext}`;
+}
+
 function clamp(n, min, max, fallback = 50) {
   const num = Number(n);
   if (!Number.isFinite(num)) return fallback;
@@ -83,10 +157,53 @@ function isPlainObject(v) {
   return Boolean(v) && typeof v === 'object' && !Array.isArray(v);
 }
 
+function randomHex(bytes = 3) {
+  const arr = new Uint8Array(bytes);
+  crypto.getRandomValues(arr);
+  return Array.from(arr, (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+function normalizeWatchlist(raw) {
+  const items = isPlainObject(raw?.items) ? raw.items : {};
+  return {
+    version: 1,
+    updatedAt: typeof raw?.updatedAt === 'string' ? raw.updatedAt : null,
+    items
+  };
+}
+
+function normalizeHistory(raw) {
+  const items = Array.isArray(raw?.items) ? raw.items : (Array.isArray(raw) ? raw : []);
+  return {
+    version: 1,
+    updatedAt: typeof raw?.updatedAt === 'string' ? raw.updatedAt : null,
+    items
+  };
+}
+
+function normalizeFramesStore(raw) {
+  const items = Array.isArray(raw?.items) ? raw.items : (Array.isArray(raw) ? raw : []);
+  return {
+    version: 1,
+    updatedAt: typeof raw?.updatedAt === 'string' ? raw.updatedAt : null,
+    items
+  };
+}
+
+function resolveThinkingLevel(value, fallback = 'low') {
+  const v = String(value || '').trim().toLowerCase();
+  if (v === 'high' || v === 'medium' || v === 'low' || v === 'minimal') return v;
+  return fallback;
+}
+
 function extractText(candidate) {
   const parts = candidate?.content?.parts;
   if (!Array.isArray(parts)) return '';
-  return parts.filter((p) => typeof p?.text === 'string' && !p.thought).map((p) => p.text).join('\n').trim();
+  return parts
+    .filter((p) => typeof p?.text === 'string' && !p.thought)
+    .map((p) => p.text)
+    .join('\n')
+    .trim();
 }
 
 function extractJsonObject(text) {
@@ -154,7 +271,7 @@ function normalizeImage(imageBase64, mimeType) {
 }
 
 async function callGemini(env, model, body, thinkingLevel = null) {
-  const apiKey = (env.GEMINI_API_KEY || '').trim();
+  const apiKey = String(env?.GEMINI_API_KEY || '').trim();
   if (!apiKey) {
     const err = new Error('GEMINI_API_KEY secret is not configured on the CineSpace proxy.');
     err.statusCode = 500;
@@ -162,7 +279,7 @@ async function callGemini(env, model, body, thinkingLevel = null) {
   }
   const safeModel = AVAILABLE_MODELS.some((m) => m.id === model)
     ? model
-    : (env.DEFAULT_MODEL || DEFAULT_MODEL);
+    : (env?.DEFAULT_MODEL || DEFAULT_MODEL);
 
   const buildPayload = (withThinking) => {
     if (!withThinking || !thinkingLevel) return body;
@@ -176,11 +293,23 @@ async function callGemini(env, model, body, thinkingLevel = null) {
   };
 
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(safeModel)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-  let res = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(buildPayload(Boolean(thinkingLevel)))
-  });
+  let res;
+  try {
+    res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(buildPayload(Boolean(thinkingLevel))),
+      signal: AbortSignal.timeout(55000)
+    });
+  } catch (err) {
+    const outErr = new Error(
+      err?.name === 'TimeoutError'
+        ? 'Gemini request timed out. Try again or switch to Gemini Helium.'
+        : `Network error calling Gemini API: ${redactSecrets(err?.message, env)}`
+    );
+    outErr.statusCode = 504;
+    throw outErr;
+  }
   let data = await res.json().catch(() => null);
 
   // Gracefully retry once without thinkingConfig if a model variant rejects it
@@ -188,20 +317,22 @@ async function callGemini(env, model, body, thinkingLevel = null) {
     res = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(buildPayload(false))
+      body: JSON.stringify(buildPayload(false)),
+      signal: AbortSignal.timeout(55000)
     });
     data = await res.json().catch(() => null);
   }
 
   if (!res.ok) {
     const rawMsg = data?.error?.message || `Gemini API returned ${res.status}`;
-    const err = new Error(rawMsg.split(apiKey).join('[redacted]'));
-    err.statusCode = res.status === 429 ? 429 : 502;
+    const err = new Error(redactSecrets(rawMsg, env));
+    err.statusCode = res.status === 429 ? 429 : (res.status === 401 || res.status === 403 ? 401 : 502);
     throw err;
   }
   const candidate = data?.candidates?.[0];
   if (!candidate) {
-    const err = new Error('Gemini returned no analysis candidate.');
+    const reason = data?.promptFeedback?.blockReason || 'No candidate returned';
+    const err = new Error(`Gemini did not return an analysis (${reason}).`);
     err.statusCode = 502;
     throw err;
   }
@@ -283,262 +414,6 @@ const VISUAL_SCHEMA = {
   required: ['detectedTitle', 'detectedYear', 'detectedType', 'confidence', 'sceneSummary', 'colors', 'colorHarmony', 'composition', 'lighting', 'lensSpecs']
 };
 
-async function handleSearch(q) {
-  const clean = String(q || '').trim();
-  if (!clean) return [];
-  const firstChar = clean[0].toLowerCase().replace(/[^a-z0-9]/g, '') || 'x';
-  const url = `https://v3.sg.media-imdb.com/suggestion/${encodeURIComponent(firstChar)}/${encodeURIComponent(clean)}.json`;
-  const res = await fetch(url, { headers: { Accept: 'application/json' } });
-  if (!res.ok) return [];
-  const data = await res.json();
-  const excluded = new Set(['videoGame', 'podcastEpisode', 'podcastSeries', 'musicVideo']);
-  return (Array.isArray(data.d) ? data.d : [])
-    .filter((i) => i && typeof i.id === 'string' && i.id.startsWith('tt') && !excluded.has(i.qid))
-    .slice(0, 8)
-    .map((i) => ({
-      id: i.id,
-      title: i.l || 'Untitled',
-      year: i.y || (i.yr ? String(i.yr).slice(0, 4) : ''),
-      type: (i.qid === 'tvSeries' || i.qid === 'tvMiniSeries' || /series/i.test(i.q || '')) ? 'series' : 'movie',
-      cast: i.s || '',
-      poster: i.i?.imageUrl || ''
-    }));
-}
-
-function decodeXml(str = '') {
-  return String(str)
-    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
-    .replace(/&amp;/g, '&')
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;|&apos;|&rsquo;|&lsquo;/g, "'")
-    .replace(/&ndash;/g, '–')
-    .replace(/&mdash;/g, '—')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-}
-
-function stripDiacritics(s = '') {
-  return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-}
-
-function buildSerializdUrl(title, tmdbId) {
-  if (!tmdbId) return `https://www.serializd.com/search?q=${encodeURIComponent(title)}`;
-  const slug = stripDiacritics(title).replace(/&/g, 'and').replace(/[’']/g, '').replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-|-$/g, '');
-  return slug ? `https://www.serializd.com/show/${slug}-${tmdbId}` : `https://www.serializd.com/show/${tmdbId}`;
-}
-
-async function fetchWithTimeout(url, headers = {}, timeoutMs = 6000) {
-  return fetch(url, {
-    headers: {
-      'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
-      ...headers
-    },
-    redirect: 'follow',
-    signal: AbortSignal.timeout(timeoutMs)
-  });
-}
-
-function cleanWikiText(str = '') {
-  return String(str || '')
-    .replace(/\[\[(?:[^|\]]*\|)?([^\]]+)\]\]/g, '$1')
-    .replace(/\[\[|\[\[|\]\]/g, '')
-    .replace(/\s*\((?:magazine|newspaper|website)\)/gi, '')
-    .replace(/'{2,}/g, '')
-    .replace(/&nbsp;/g, ' ')
-    .replace(/&amp;/g, '&')
-    .replace(/\s+/g, ' ')
-    .trim();
-}
-
-function formatDateShort(raw = '') {
-  const s = cleanWikiText(raw);
-  if (!s) return '';
-  const d = new Date(s);
-  return Number.isNaN(d.getTime()) ? s.slice(0, 12) : d.toISOString().slice(0, 10);
-}
-
-function outletFromUrl(urlStr = '') {
-  const hostMap = [
-    [/theguardian\.com/i, 'The Guardian', '#fbbf24', 100],
-    [/rogerebert\.com/i, 'RogerEbert.com', '#ef4444', 100],
-    [/nytimes\.com/i, 'The New York Times', '#e5e7eb', 90],
-    [/variety\.com/i, 'Variety', '#60a5fa', 88],
-    [/hollywoodreporter\.com/i, 'The Hollywood Reporter', '#f87171', 86],
-    [/indiewire\.com/i, 'IndieWire', '#34d399', 84],
-    [/rollingstone\.com/i, 'Rolling Stone', '#fb7185', 82],
-    [/avclub\.com/i, 'The A.V. Club', '#38bdf8', 80],
-    [/vulture\.com/i, 'Vulture', '#facc15', 78],
-    [/ew\.com/i, 'Entertainment Weekly', '#f472b6', 76],
-    [/empireonline\.com/i, 'Empire', '#f59e0b', 74],
-    [/collider\.com/i, 'Collider', '#a78bfa', 72],
-    [/ign\.com/i, 'IGN', '#ef4444', 70],
-    [/theatlantic\.com/i, 'The Atlantic', '#fbbf24', 68],
-    [/newyorker\.com/i, 'The New Yorker', '#e2e8f0', 68],
-    [/bbc\./i, 'BBC', '#e2e8f0', 66],
-    [/latimes\.com/i, 'Los Angeles Times', '#cbd5e1', 64],
-    [/washingtonpost\.com/i, 'The Washington Post', '#cbd5e1', 64],
-    [/sfchronicle\.com/i, 'San Francisco Chronicle', '#93c5fd', 60]
-  ];
-  for (const [re, name, accent, score] of hostMap) {
-    if (re.test(urlStr)) return { name, accent, score };
-  }
-  return null;
-}
-
-function extractWikipediaReviews(wikitext) {
-  const refs = [...wikitext.matchAll(/\{\{cite (?:web|news|magazine)([\s\S]*?)\}\}/gi)].map((m) => m[1]);
-  const candidates = [];
-  const seenUrls = new Set();
-
-  for (const rv of refs) {
-    const url = (rv.match(/\|\s*url\s*=\s*([^\s|\n}]+)/i) || [])[1]?.trim();
-    const rawTitle = (rv.match(/\|\s*title\s*=\s*([^|\n}]+)/i) || [])[1]?.trim();
-    if (!url || !rawTitle || !/^https?:\/\//i.test(url)) continue;
-    if (/metacritic\.com|rottentomatoes\.com|imdb\.com|wikipedia\.org|archive\.org/i.test(url)) continue;
-    if (!/review/i.test(rawTitle)) continue;
-
-    const mapped = outletFromUrl(url);
-    if (!mapped) continue; // Only allow trusted major outlets (never random blogs like WckD Reviews)
-
-    const key = url.toLowerCase();
-    if (seenUrls.has(key)) continue;
-    seenUrls.add(key);
-
-    const titleClean = cleanWikiText(rawTitle);
-    const dateRaw = (rv.match(/\|\s*date\s*=\s*([^|\n}]+)/i) || [])[1]?.trim() || '';
-
-    let host = '';
-    try { host = new URL(url).hostname.replace(/^www\./, ''); } catch { host = ''; }
-
-    candidates.push({
-      score: mapped.score,
-      outlet: mapped.name,
-      accent: mapped.accent,
-      searchUrl: host ? `https://www.google.com/search?q=${encodeURIComponent(`site:${host} review`)}` : url,
-      primary: {
-        title: titleClean,
-        url,
-        date: formatDateShort(dateRaw)
-      },
-      alternates: []
-    });
-  }
-
-  // Strictly prefer RogerEbert.com & The Guardian first, then highest-popularity major critics
-  candidates.sort((a, b) => b.score - a.score);
-  const byOutlet = new Map();
-  for (const c of candidates) {
-    if (!byOutlet.has(c.outlet)) {
-      byOutlet.set(c.outlet, c);
-    } else if (byOutlet.get(c.outlet).alternates.length < 1 && byOutlet.get(c.outlet).primary.title !== c.primary.title) {
-      byOutlet.get(c.outlet).alternates.push(c.primary);
-    }
-    if (byOutlet.size >= 2 && [...byOutlet.values()].every((g) => g.alternates.length >= 1)) break;
-  }
-  return [...byOutlet.values()].slice(0, 2);
-}
-
-async function fetchWikipediaData(title, year, type) {
-  try {
-    const q = `${title} ${year} ${type === 'series' ? 'TV series' : 'film'}`;
-    const searchUrl = `https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(q)}&srlimit=3&format=json`;
-    const sRes = await fetchWithTimeout(searchUrl, { Accept: 'application/json', 'User-Agent': 'CineSpace/1.0' }, 5000);
-    if (!sRes.ok) return null;
-    const sData = await sRes.json();
-    const hits = sData?.query?.search || [];
-    if (!hits.length) return null;
-    const pageTitle = hits[0].title;
-    const pUrl = `https://en.wikipedia.org/w/api.php?action=query&prop=revisions&rvprop=content&rvslots=main&titles=${encodeURIComponent(pageTitle)}&format=json`;
-    const pRes = await fetchWithTimeout(pUrl, { Accept: 'application/json', 'User-Agent': 'CineSpace/1.0' }, 5000);
-    if (!pRes.ok) return null;
-    const pData = await pRes.json();
-    const pages = Object.values(pData?.query?.pages || {});
-    const wikitext = pages[0]?.revisions?.[0]?.slots?.main?.['*'] || '';
-    if (!wikitext) return null;
-
-    const rtMatch =
-      wikitext.match(/Rotten Tomatoes[^.\n]{0,180}?(\d{1,3})\s*%/i) ||
-      wikitext.match(/approval rating of\s*(\d{1,3})\s*%/i);
-    const mcMatch =
-      wikitext.match(/Metacritic[^.\n]{0,180}?(\d{1,3})\s*(?:out of|\/)\s*100/i) ||
-      wikitext.match(/weighted average score of\s*(\d{1,3})\s*out of\s*100/i);
-
-    return {
-      rtPercent: rtMatch ? Number(rtMatch[1]) : null,
-      metacritic: mcMatch ? Number(mcMatch[1]) : null,
-      reviews: extractWikipediaReviews(wikitext)
-    };
-  } catch {
-    return null;
-  }
-}
-
-async function handleTitle(type, imdbId) {
-  const normType = type === 'series' ? 'series' : 'movie';
-  const url = `https://v3-cinemeta.strem.io/meta/${normType}/${encodeURIComponent(imdbId)}.json`;
-  const res = await fetchWithTimeout(url, { Accept: 'application/json' }, 7000);
-  if (!res.ok) throw new Error('Title metadata not found');
-  const data = await res.json();
-  const meta = data?.meta;
-  if (!meta) throw new Error('Title metadata not found');
-
-  const title = meta.name || imdbId;
-  const year = String(meta.year || meta.releaseInfo || '').slice(0, 4);
-  const tmdbId = meta.moviedb_id || null;
-
-  const wiki = await fetchWikipediaData(title, year, normType);
-  const reviewItems = wiki?.reviews || [];
-
-  return {
-    imdbId,
-    tmdbId,
-    type: normType,
-    title,
-    year,
-    releaseInfo: meta.releaseInfo || year,
-    runtime: meta.runtime || '',
-    status: meta.status || '',
-    country: meta.country || '',
-    awards: meta.awards || '',
-    description: (meta.description || '').trim() || 'No synopsis available.',
-    genres: Array.isArray(meta.genres) ? meta.genres : [],
-    director: Array.isArray(meta.director) ? meta.director : [],
-    writer: Array.isArray(meta.writer) ? meta.writer : [],
-    cast: Array.isArray(meta.cast) ? meta.cast : [],
-    artwork: {
-      poster: meta.poster || `https://images.metahub.space/poster/medium/${imdbId}/img`,
-      background: meta.background || `https://images.metahub.space/background/medium/${imdbId}/img`,
-      logo: meta.logo || `https://images.metahub.space/logo/medium/${imdbId}/img`
-    },
-    ratings: {
-      social: {
-        platform: normType === 'series' ? 'Serializd' : 'Letterboxd',
-        communityScore: null,
-        url: normType === 'series' ? buildSerializdUrl(title, tmdbId) : `https://letterboxd.com/imdb/${imdbId}/`
-      },
-      imdb: {
-        score: meta.imdbRating ? String(meta.imdbRating) : null,
-        url: `https://www.imdb.com/title/${imdbId}/`
-      },
-      rottenTomatoes: {
-        tomatometer: wiki?.rtPercent || null,
-        audienceScore: null,
-        url: `https://www.rottentomatoes.com/search?search=${encodeURIComponent(title)}`
-      },
-      metacritic: {
-        score: wiki?.metacritic || null,
-        url: `https://www.metacritic.com/search/${encodeURIComponent(title)}/`
-      }
-    },
-    reviews: {
-      items: reviewItems
-    }
-  };
-}
-
 export default {
   async fetch(request, env) {
     const cors = getCorsHeaders(request, env);
@@ -550,80 +425,323 @@ export default {
     const pathname = reqUrl.pathname;
 
     try {
+      // --- Health ---
       if (request.method === 'GET' && pathname === '/api/health') {
-        return jsonResponse({ ok: true, hasKey: Boolean(env.GEMINI_API_KEY) }, 200, cors);
+        return jsonResponse({
+          ok: true,
+          service: 'cinespace-proxy',
+          githubDb: hasGithubDb(env),
+          hasGeminiKey: Boolean(String(env?.GEMINI_API_KEY || '').trim())
+        }, 200, cors);
       }
 
+      // --- Image proxy ---
       if (request.method === 'GET' && pathname === '/api/image') {
-        const target = reqUrl.searchParams.get('url') || '';
-        let parsed;
-        try { parsed = new URL(target); } catch { return jsonResponse({ error: 'Invalid URL' }, 400, cors); }
-        const allowedHosts = new Set(['images.metahub.space', 'episodes.metahub.space', 'm.media-amazon.com', 'image.tmdb.org', 'static.tvmaze.com', 'a.ltrbxd.com']);
-        if (parsed.protocol !== 'https:' || !allowedHosts.has(parsed.hostname)) {
-          return jsonResponse({ error: 'Host not allowlisted' }, 403, cors);
+        if (!checkRateLimit(request, 'read')) {
+          return jsonResponse({ error: 'Rate limit reached. Please wait a moment.' }, 429, cors);
         }
-        const imgRes = await fetch(parsed.toString(), { headers: { Accept: 'image/*,*/*' } });
-        if (!imgRes.ok) return new Response(null, { status: imgRes.status, headers: cors });
-        return new Response(imgRes.body, {
-          status: 200,
-          headers: {
-            'Content-Type': imgRes.headers.get('content-type') || 'image/jpeg',
-            'Cache-Control': 'public, max-age=86400',
-            ...cors
-          }
-        });
+        const imgRes = await handleImageProxy(reqUrl.searchParams.get('url') || '');
+        const headers = new Headers(imgRes.headers);
+        for (const [k, v] of Object.entries(cors)) headers.set(k, v);
+        return new Response(imgRes.body, { status: imgRes.status, headers });
       }
 
+      // --- Search ---
       if (request.method === 'GET' && pathname === '/api/search') {
+        if (!checkRateLimit(request, 'read')) {
+          return jsonResponse({ error: 'Rate limit reached. Please wait a moment.' }, 429, cors);
+        }
         const q = reqUrl.searchParams.get('q') || '';
-        const results = await handleSearch(q);
+        const results = await searchTitles(q);
         return jsonResponse({ query: q, results }, 200, cors);
       }
 
+      // --- Title core / enrich / season reviews ---
       const titleMatch = pathname.match(/^\/api\/title\/(movie|series)\/(tt\d+)$/);
       if (request.method === 'GET' && titleMatch) {
-        const cache = caches.default;
-        const cacheKey = new Request(`${reqUrl.origin}/v4${reqUrl.pathname}`, { method: 'GET' });
-        const cached = await cache.match(cacheKey);
-        if (cached) {
-          const data = await cached.json();
-          return jsonResponse(data, 200, cors);
+        if (!checkRateLimit(request, 'read')) {
+          return jsonResponse({ error: 'Rate limit reached. Please wait a moment.' }, 429, cors);
         }
-        const details = await handleTitle(titleMatch[1], titleMatch[2]);
-        const resp = new Response(JSON.stringify(details), {
-          status: 200,
-          headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=3600' }
-        });
-        await cache.put(cacheKey, resp.clone());
+        const details = await getTitleCore(titleMatch[1], titleMatch[2]);
         return jsonResponse(details, 200, cors);
       }
 
+      const enrichMatch = pathname.match(/^\/api\/title\/(movie|series)\/(tt\d+)\/enrich$/);
+      if (request.method === 'GET' && enrichMatch) {
+        if (!checkRateLimit(request, 'read')) {
+          return jsonResponse({ error: 'Rate limit reached. Please wait a moment.' }, 429, cors);
+        }
+        const titleHint = reqUrl.searchParams.get('title') || '';
+        const yearHint = reqUrl.searchParams.get('year') || '';
+        const details = await enrichTitleDetails(enrichMatch[1], enrichMatch[2], titleHint, yearHint);
+        return jsonResponse(details, 200, cors);
+      }
+
+      const seasonReviewsMatch = pathname.match(/^\/api\/title\/series\/(tt\d+)\/reviews$/);
+      if (request.method === 'GET' && seasonReviewsMatch) {
+        if (!checkRateLimit(request, 'read')) {
+          return jsonResponse({ error: 'Rate limit reached. Please wait a moment.' }, 429, cors);
+        }
+        const titleHint = reqUrl.searchParams.get('title') || '';
+        const season = reqUrl.searchParams.get('season');
+        const reviews = await getSeriesSeasonReviews(seasonReviewsMatch[1], titleHint, season);
+        return jsonResponse({ reviews }, 200, cors);
+      }
+
+      // --- Watchlist (GitHub DB) ---
+      if (request.method === 'GET' && pathname === '/api/watchlist') {
+        if (!checkRateLimit(request, 'read')) {
+          return jsonResponse({ error: 'Rate limit reached. Please wait a moment.' }, 429, cors);
+        }
+        const raw = await readJsonFile(env, WATCHLIST_FILE, { version: 1, updatedAt: null, items: {} });
+        return jsonResponse(normalizeWatchlist(raw), 200, cors);
+      }
+
+      if (request.method === 'POST' && pathname === '/api/watchlist/toggle') {
+        if (!checkRateLimit(request, 'write')) {
+          return jsonResponse({ error: 'Rate limit reached. Please wait a moment.' }, 429, cors);
+        }
+        const body = await readJsonBody(request);
+        const imdbId = String(body?.imdbId || '').trim();
+        if (!imdbId) {
+          return jsonResponse({ error: 'imdbId is required' }, 400, cors);
+        }
+
+        let inWatchlist = false;
+        let toggledItem = null;
+        const nextWatchlist = await updateJsonFile(
+          env,
+          WATCHLIST_FILE,
+          { version: 1, updatedAt: null, items: {} },
+          (curr) => {
+            const store = normalizeWatchlist(curr);
+            if (store.items[imdbId]) {
+              toggledItem = store.items[imdbId];
+              delete store.items[imdbId];
+              inWatchlist = false;
+            } else {
+              const entry = {
+                imdbId,
+                type: body?.type === 'series' ? 'series' : 'movie',
+                title: String(body?.title || imdbId).slice(0, 200),
+                year: String(body?.year || '').slice(0, 12),
+                poster: String(body?.poster || '').slice(0, 500),
+                addedAt: new Date().toISOString()
+              };
+              store.items[imdbId] = entry;
+              toggledItem = entry;
+              inWatchlist = true;
+            }
+            store.updatedAt = new Date().toISOString();
+            return store;
+          },
+          `watchlist: toggle ${imdbId}`
+        );
+
+        return jsonResponse({
+          inWatchlist,
+          item: toggledItem,
+          count: Object.keys(nextWatchlist.items).length,
+          watchlist: nextWatchlist
+        }, 200, cors);
+      }
+
+      const delWatchlistMatch = pathname.match(/^\/api\/watchlist\/([^/]+)$/);
+      if (request.method === 'DELETE' && delWatchlistMatch) {
+        if (!checkRateLimit(request, 'write')) {
+          return jsonResponse({ error: 'Rate limit reached. Please wait a moment.' }, 429, cors);
+        }
+        const imdbId = decodeURIComponent(delWatchlistMatch[1]);
+        const nextWatchlist = await updateJsonFile(
+          env,
+          WATCHLIST_FILE,
+          { version: 1, updatedAt: null, items: {} },
+          (curr) => {
+            const store = normalizeWatchlist(curr);
+            delete store.items[imdbId];
+            store.updatedAt = new Date().toISOString();
+            return store;
+          },
+          `watchlist: remove ${imdbId}`
+        );
+        return jsonResponse({
+          ok: true,
+          count: Object.keys(nextWatchlist.items).length,
+          watchlist: nextWatchlist
+        }, 200, cors);
+      }
+
+      // --- Recently viewed history (GitHub DB) ---
+      if (request.method === 'GET' && pathname === '/api/history') {
+        if (!checkRateLimit(request, 'read')) {
+          return jsonResponse({ error: 'Rate limit reached. Please wait a moment.' }, 429, cors);
+        }
+        const raw = await readJsonFile(env, HISTORY_FILE, { version: 1, updatedAt: null, items: [] });
+        return jsonResponse(normalizeHistory(raw), 200, cors);
+      }
+
+      if (request.method === 'POST' && pathname === '/api/history') {
+        if (!checkRateLimit(request, 'write')) {
+          return jsonResponse({ error: 'Rate limit reached. Please wait a moment.' }, 429, cors);
+        }
+        const body = await readJsonBody(request);
+        const imdbId = String(body?.imdbId || '').trim();
+        const title = String(body?.title || '').trim();
+        if (!imdbId || !title) {
+          return jsonResponse({ error: 'imdbId and title are required' }, 400, cors);
+        }
+        const nextHistory = await updateJsonFile(
+          env,
+          HISTORY_FILE,
+          { version: 1, updatedAt: null, items: [] },
+          (curr) => {
+            const store = normalizeHistory(curr);
+            const entry = {
+              imdbId,
+              type: body?.type === 'series' ? 'series' : 'movie',
+              title: title.slice(0, 200),
+              year: String(body?.year || '').slice(0, 12),
+              poster: String(body?.poster || '').slice(0, 500),
+              viewedAt: new Date().toISOString()
+            };
+            store.items = [entry, ...store.items.filter((h) => h && h.imdbId !== imdbId)].slice(0, MAX_HISTORY_ITEMS);
+            store.updatedAt = new Date().toISOString();
+            return store;
+          },
+          `history: view ${imdbId}`
+        );
+        return jsonResponse({ items: nextHistory.items }, 200, cors);
+      }
+
+      if (request.method === 'DELETE' && pathname === '/api/history') {
+        if (!checkRateLimit(request, 'write')) {
+          return jsonResponse({ error: 'Rate limit reached. Please wait a moment.' }, 429, cors);
+        }
+        await updateJsonFile(
+          env,
+          HISTORY_FILE,
+          { version: 1, updatedAt: null, items: [] },
+          () => ({ version: 1, updatedAt: new Date().toISOString(), items: [] }),
+          'history: clear all'
+        );
+        return jsonResponse({ ok: true, items: [] }, 200, cors);
+      }
+
+      const delHistoryMatch = pathname.match(/^\/api\/history\/([^/]+)$/);
+      if (request.method === 'DELETE' && delHistoryMatch) {
+        if (!checkRateLimit(request, 'write')) {
+          return jsonResponse({ error: 'Rate limit reached. Please wait a moment.' }, 429, cors);
+        }
+        const imdbId = decodeURIComponent(delHistoryMatch[1]);
+        const nextHistory = await updateJsonFile(
+          env,
+          HISTORY_FILE,
+          { version: 1, updatedAt: null, items: [] },
+          (curr) => {
+            const store = normalizeHistory(curr);
+            store.items = store.items.filter((h) => h && h.imdbId !== imdbId);
+            store.updatedAt = new Date().toISOString();
+            return store;
+          },
+          `history: remove ${imdbId}`
+        );
+        return jsonResponse({ ok: true, items: nextHistory.items }, 200, cors);
+      }
+
+      // --- Frames config & GitHub-backed saved frames ---
       if (request.method === 'GET' && pathname === '/api/frames/config') {
         return jsonResponse({
-          hasKey: Boolean(env.GEMINI_API_KEY),
+          hasKey: Boolean(String(env?.GEMINI_API_KEY || '').trim()),
           keySource: 'worker',
-          maskedKey: env.GEMINI_API_KEY ? 'Managed by CineSpace proxy' : '',
-          hasConfigFileKey: false,
-          model: env.DEFAULT_MODEL || DEFAULT_MODEL,
+          model: env?.DEFAULT_MODEL || DEFAULT_MODEL,
           models: AVAILABLE_MODELS
         }, 200, cors);
       }
 
       if (request.method === 'GET' && pathname === '/api/frames') {
-        return jsonResponse({ items: [] }, 200, cors);
+        if (!checkRateLimit(request, 'read')) {
+          return jsonResponse({ error: 'Rate limit reached. Please wait a moment.' }, 429, cors);
+        }
+        const raw = await readJsonFile(env, FRAMES_FILE, { version: 1, updatedAt: null, items: [] });
+        return jsonResponse({ items: normalizeFramesStore(raw).items }, 200, cors);
       }
 
+      if (request.method === 'POST' && pathname === '/api/frames') {
+        if (!checkRateLimit(request, 'write')) {
+          return jsonResponse({ error: 'Rate limit reached. Please wait a moment.' }, 429, cors);
+        }
+        const rec = await readJsonBody(request);
+        const id = rec?.id && typeof rec.id === 'string' && rec.id.trim()
+          ? rec.id.trim().slice(0, 80)
+          : `fa_${Date.now()}_${randomHex(3)}`;
+
+        const entry = {
+          id,
+          createdAt: new Date().toISOString(),
+          imdbId: rec?.imdbId ? String(rec.imdbId).slice(0, 32) : null,
+          title: String(rec?.title || rec?.narrative?.identifiedTitle || rec?.visual?.detectedTitle || 'Untitled Frame').slice(0, 200),
+          year: String(rec?.year || rec?.narrative?.identifiedYear || rec?.visual?.detectedYear || '').slice(0, 12),
+          type: String(rec?.type || rec?.narrative?.identifiedType || rec?.visual?.detectedType || '').slice(0, 20),
+          thumbnail: typeof rec?.thumbnail === 'string' && rec.thumbnail.startsWith('data:image/')
+            ? rec.thumbnail.slice(0, MAX_THUMBNAIL_CHARS)
+            : '',
+          visual: isPlainObject(rec?.visual) ? rec.visual : null,
+          narrative: isPlainObject(rec?.narrative) ? rec.narrative : null
+        };
+
+        const nextFrames = await updateJsonFile(
+          env,
+          FRAMES_FILE,
+          { version: 1, updatedAt: null, items: [] },
+          (curr) => {
+            const store = normalizeFramesStore(curr);
+            store.items = [entry, ...store.items.filter((item) => item && item.id !== id)].slice(0, MAX_SAVED_FRAMES);
+            store.updatedAt = new Date().toISOString();
+            return store;
+          },
+          `frames: save ${id}`
+        );
+
+        return jsonResponse({ item: entry, count: nextFrames.items.length }, 200, cors);
+      }
+
+      const delFrameMatch = pathname.match(/^\/api\/frames\/([^/]+)$/);
+      if (request.method === 'DELETE' && delFrameMatch) {
+        if (!checkRateLimit(request, 'write')) {
+          return jsonResponse({ error: 'Rate limit reached. Please wait a moment.' }, 429, cors);
+        }
+        const id = decodeURIComponent(delFrameMatch[1]);
+        const nextFrames = await updateJsonFile(
+          env,
+          FRAMES_FILE,
+          { version: 1, updatedAt: null, items: [] },
+          (curr) => {
+            const store = normalizeFramesStore(curr);
+            store.items = store.items.filter((item) => item && item.id !== id);
+            store.updatedAt = new Date().toISOString();
+            return store;
+          },
+          `frames: delete ${id}`
+        );
+        return jsonResponse({ ok: true, count: nextFrames.items.length }, 200, cors);
+      }
+
+      // --- Gemini frame analysis ---
       if (request.method === 'POST' && pathname === '/api/frames/analyze/visual') {
-        if (!checkRateLimit(request)) {
+        if (!checkRateLimit(request, 'gemini')) {
           return jsonResponse({ error: 'Rate limit reached. Please wait a few minutes and try again.' }, 429, cors);
         }
-        const body = await request.json();
+        const body = await readJsonBody(request);
         const img = normalizeImage(body.imageBase64, body.mimeType);
-        const hint = body.titleHint ? `User-provided title hint: "${body.titleHint}"` : 'No title provided; detect it if recognizable or use "Unknown".';
+        const hintLines = [];
+        if (body.titleHint) hintLines.push(`User-provided title hint: "${body.titleHint}"`);
+        if (body.yearHint) hintLines.push(`Year hint: ${body.yearHint}`);
+        if (body.typeHint) hintLines.push(`Media type hint: ${body.typeHint}`);
+
         const prompt = [
           'You are a friendly film analyst writing for a casual movie fan / beginner.',
           'Analyze this movie or TV show frame strictly from what is visible.',
-          hint,
+          hintLines.length ? hintLines.join('\n') : 'No title provided; detect it if recognizable or use "Unknown".',
           'CRITICAL STYLE RULES: Short, scannable, beginner-friendly UI labels — NEVER paragraphs, NEVER think out loud.',
           '- colors: 5 to 6 prominent colors ordered by share. Short 2-word names, exact #RRGGBB hex WITH leading "#" matching the actual pixels (never repeat the same hex), integer percentage summing near 100, role ("dominant", "secondary", "accent", "shadow", "highlight").',
           '- colorHarmony: type + 1 short plain-English sentence (max 16 words).',
@@ -632,10 +750,11 @@ export default {
           '- lensSpecs: focalLengthEstimate (e.g. "35–50mm"), apertureEstimate (e.g. "f/2.0–2.8"), depthOfField (1-3 words), shotScale (1-3 words), cameraAngle (1-2 words), cameraMovementCues (2-3 words), filmLookEstimate (2-3 words), note (max 14 words).'
         ].join('\n');
 
+        const thinkingLevel = resolveThinkingLevel(body.thinkingLevel, 'minimal');
         const { candidate, model } = await callGemini(env, body.modelOverride, {
           contents: [{ role: 'user', parts: [{ inline_data: { mime_type: img.mimeType, data: img.data } }, { text: prompt }] }],
           generationConfig: { temperature: 0.2, maxOutputTokens: 2500, responseMimeType: 'application/json', responseSchema: VISUAL_SCHEMA }
-        }, body.thinkingLevel === 'medium' ? 'medium' : 'minimal');
+        }, thinkingLevel);
 
         const parsed = extractJsonObject(extractText(candidate));
         if (!parsed) return jsonResponse({ error: 'Could not parse visual analysis JSON.' }, 502, cors);
@@ -695,36 +814,92 @@ export default {
       }
 
       if (request.method === 'POST' && pathname === '/api/frames/analyze/narrative') {
-        if (!checkRateLimit(request)) {
+        if (!checkRateLimit(request, 'gemini')) {
           return jsonResponse({ error: 'Rate limit reached. Please wait a few minutes and try again.' }, 429, cors);
         }
-        const body = await request.json();
+        const body = await readJsonBody(request);
         const img = normalizeImage(body.imageBase64, body.mimeType);
         const targetLabel = [body.titleHint, body.yearHint ? `(${body.yearHint})` : ''].filter(Boolean).join(' ').trim();
         const prompt = [
           'You are a film historian and story analyst with Google Search access.',
-          targetLabel ? `Target title: ${targetLabel}` : 'Identify the movie or TV show from the frame and verify with Google Search.',
-          body.visualSummary ? `Visual description: ${body.visualSummary}` : '',
+          'Use Google Search to ground your answer in real, verifiable information about the movie or TV show depicted in this frame.',
+          targetLabel ? `Target title: ${targetLabel}${body.typeHint ? ` [${body.typeHint}]` : ''}` : 'Identify the movie or TV show from the frame and verify with Google Search.',
+          body.directorHint ? `Director/creator hint: ${body.directorHint}` : '',
+          body.visualSummary ? `Visual description of the frame: ${body.visualSummary}` : '',
           'Return ONLY raw valid JSON (NO markdown code fences, NO prose outside JSON) with:',
-          'identifiedTitle, identifiedYear, identifiedType, episodeOrTimestamp, sceneContext (2 short sentences), spoilerText (1 short sentence), narrativeSignificance (1 short sentence), plainEnglishTakeaway (1 short sentence), pacingLabel (2-3 words), emotionalTone (2-3 words), currentFramePositionPct (0-100 accurate to where this scene sits in the episode/movie), characters (max 4 [{name, actor, roleInScene, arcNote, isSpoiler}]), storyBeats (5 ordered [{label, positionPct, tension, description, isCurrentFrame, isSpoiler}]), tensionCurve (8 points [{positionPct, tension, phase, label}]).',
+          'identifiedTitle, identifiedYear, identifiedType, episodeOrTimestamp, sceneContext (2-3 short sentences), spoilerText (1-2 short sentences), narrativeSignificance (1-2 short sentences), plainEnglishTakeaway (1 short sentence), pacingLabel (2-3 words), emotionalTone (2-3 words), currentFramePositionPct (0-100 accurate to where this scene sits in the episode/movie), characters (max 8 [{name, actor, roleInScene, arcNote, isSpoiler}]), storyBeats (5-7 ordered [{label, positionPct, tension, description, isCurrentFrame, isSpoiler}]), tensionCurve (10-12 points spanning 0-100 [{positionPct, tension, phase, label}]).',
+          'Mark EXACTLY ONE storyBeat with "isCurrentFrame": true matching currentFramePositionPct.',
           'Keep every string concise and beginner-friendly. Do NOT invent URLs inside JSON.'
         ].filter(Boolean).join('\n');
 
+        const thinkingLevel = resolveThinkingLevel(body.thinkingLevel, 'low');
         const { candidate, model } = await callGemini(env, body.modelOverride, {
           contents: [{ role: 'user', parts: [{ inline_data: { mime_type: img.mimeType, data: img.data } }, { text: prompt }] }],
           tools: [{ google_search: {} }],
           generationConfig: { temperature: 0.3, maxOutputTokens: 4096 }
-        }, body.thinkingLevel === 'medium' ? 'medium' : 'low');
+        }, thinkingLevel);
 
         const text = extractText(candidate);
         const parsed = extractJsonObject(text);
-        if (!parsed) {
-          return jsonResponse({ error: 'Narrative response was incomplete — please click Retry.' }, 502, cors);
-        }
         const citations = extractCitations(candidate);
         const searchQueries = Array.isArray(candidate?.groundingMetadata?.webSearchQueries)
           ? candidate.groundingMetadata.webSearchQueries.slice(0, 5)
           : [];
+
+        if (!parsed) {
+          return jsonResponse({
+            narrative: {
+              model,
+              identifiedTitle: String(body.titleHint || 'Unknown').trim(),
+              identifiedYear: String(body.yearHint || '').trim(),
+              identifiedType: String(body.typeHint || 'unknown').toLowerCase(),
+              episodeOrTimestamp: '',
+              sceneContext: text.slice(0, 600) || 'Unable to retrieve structured narrative context for this frame.',
+              spoilerText: '',
+              narrativeSignificance: '',
+              plainEnglishTakeaway: '',
+              pacingLabel: '',
+              emotionalTone: '',
+              currentFramePositionPct: 50,
+              characters: [],
+              storyBeats: [],
+              tensionCurve: [],
+              citations,
+              searchQueries
+            }
+          }, 200, cors);
+        }
+
+        const beats = (Array.isArray(parsed.storyBeats) ? parsed.storyBeats : [])
+          .map((b) => ({
+            label: String(b?.label || 'Story Beat').trim(),
+            positionPct: Math.round(clamp(b?.positionPct, 0, 100, 50)),
+            tension: Math.round(clamp(b?.tension, 0, 100, 50)),
+            description: String(b?.description || '').trim(),
+            isCurrentFrame: Boolean(b?.isCurrentFrame),
+            isSpoiler: Boolean(b?.isSpoiler)
+          }))
+          .sort((a, b) => a.positionPct - b.positionPct);
+
+        const framePos = Math.round(clamp(
+          parsed.currentFramePositionPct,
+          0,
+          100,
+          beats.find((b) => b.isCurrentFrame)?.positionPct ?? 50
+        ));
+
+        if (beats.length && !beats.some((b) => b.isCurrentFrame)) {
+          let closestIdx = 0;
+          let bestDist = Infinity;
+          beats.forEach((b, i) => {
+            const d = Math.abs(b.positionPct - framePos);
+            if (d < bestDist) {
+              bestDist = d;
+              closestIdx = i;
+            }
+          });
+          beats[closestIdx].isCurrentFrame = true;
+        }
 
         const narrative = {
           model,
@@ -738,7 +913,7 @@ export default {
           plainEnglishTakeaway: String(parsed.plainEnglishTakeaway || '').trim(),
           pacingLabel: String(parsed.pacingLabel || '').trim(),
           emotionalTone: String(parsed.emotionalTone || '').trim(),
-          currentFramePositionPct: Math.round(clamp(parsed.currentFramePositionPct, 0, 100, 50)),
+          currentFramePositionPct: framePos,
           characters: (Array.isArray(parsed.characters) ? parsed.characters : []).slice(0, 8).map((c) => ({
             name: String(c?.name || 'Unknown').trim(),
             actor: String(c?.actor || '').trim(),
@@ -746,29 +921,152 @@ export default {
             arcNote: String(c?.arcNote || '').trim(),
             isSpoiler: Boolean(c?.isSpoiler)
           })),
-          storyBeats: (Array.isArray(parsed.storyBeats) ? parsed.storyBeats : []).map((b) => ({
-            label: String(b?.label || 'Beat').trim(),
-            positionPct: Math.round(clamp(b?.positionPct, 0, 100, 50)),
-            tension: Math.round(clamp(b?.tension, 0, 100, 50)),
-            description: String(b?.description || '').trim(),
-            isCurrentFrame: Boolean(b?.isCurrentFrame),
-            isSpoiler: Boolean(b?.isSpoiler)
-          })).sort((a, b) => a.positionPct - b.positionPct),
-          tensionCurve: (Array.isArray(parsed.tensionCurve) ? parsed.tensionCurve : []).map((p) => ({
-            positionPct: Math.round(clamp(p?.positionPct, 0, 100, 0)),
-            tension: Math.round(clamp(p?.tension, 0, 100, 50)),
-            phase: String(p?.phase || '').trim(),
-            label: String(p?.label || '').trim()
-          })).sort((a, b) => a.positionPct - b.positionPct),
+          storyBeats: beats,
+          tensionCurve: (Array.isArray(parsed.tensionCurve) ? parsed.tensionCurve : [])
+            .map((p) => ({
+              positionPct: Math.round(clamp(p?.positionPct, 0, 100, 0)),
+              tension: Math.round(clamp(p?.tension, 0, 100, 50)),
+              phase: String(p?.phase || '').trim(),
+              label: String(p?.label || '').trim()
+            }))
+            .sort((a, b) => a.positionPct - b.positionPct),
           citations,
           searchQueries
         };
         return jsonResponse({ narrative }, 200, cors);
       }
 
+      // --- Online zero-key Subtitles ---
+      if (request.method === 'GET' && pathname === '/api/subs/languages') {
+        if (!checkRateLimit(request, 'read')) {
+          return jsonResponse({ error: 'Rate limit reached. Please wait a moment.' }, 429, cors);
+        }
+        return jsonResponse({ languages: getLanguages() }, 200, cors);
+      }
+
+      if (request.method === 'POST' && pathname === '/api/subs/search') {
+        if (!checkRateLimit(request, 'read')) {
+          return jsonResponse({ error: 'Rate limit reached. Please wait a moment.' }, 429, cors);
+        }
+        const body = await readJsonBody(request);
+        const result = await searchSubtitles({
+          query: body?.query,
+          override: body?.override,
+          language: body?.language
+        });
+        return jsonResponse(result, 200, cors);
+      }
+
+      if (request.method === 'POST' && pathname === '/api/subs/search-stream') {
+        if (!checkRateLimit(request, 'read')) {
+          return jsonResponse({ error: 'Rate limit reached. Please wait a moment.' }, 429, cors);
+        }
+        const body = await readJsonBody(request);
+        const { readable, writable } = new TransformStream();
+        const writer = writable.getWriter();
+        const encoder = new TextEncoder();
+
+        const ctrl = new AbortController();
+        if (request.signal) {
+          request.signal.addEventListener('abort', () => ctrl.abort(), { once: true });
+        }
+
+        let writeChain = Promise.resolve();
+        const writeEvent = (ev) => {
+          if (ctrl.signal.aborted) return writeChain;
+          writeChain = writeChain.then(async () => {
+            if (ctrl.signal.aborted) return;
+            try {
+              await writer.write(encoder.encode(`${JSON.stringify(ev)}\n`));
+            } catch {
+              ctrl.abort();
+            }
+          });
+          return writeChain;
+        };
+
+        (async () => {
+          let sawDone = false;
+          try {
+            const finalResult = await searchSubtitlesStream({
+              query: body?.query,
+              override: body?.override,
+              language: body?.language,
+              signal: ctrl.signal,
+              onEvent: (ev) => {
+                if (ev && ev.type === 'done') sawDone = true;
+                return writeEvent(ev);
+              }
+            });
+            if (!sawDone && !ctrl.signal.aborted) {
+              await writeEvent({ type: 'done', ...(finalResult || {}) });
+            }
+          } catch (err) {
+            if (!ctrl.signal.aborted) {
+              await writeEvent({
+                type: 'error',
+                error: redactSecrets(err?.message || 'Subtitle search failed', env)
+              });
+            }
+          } finally {
+            await writeChain;
+            try { await writer.close(); } catch { /* already closed */ }
+          }
+        })();
+
+        return new Response(readable, {
+          status: 200,
+          headers: {
+            'Content-Type': 'application/x-ndjson; charset=utf-8',
+            'Cache-Control': 'no-cache, no-transform',
+            ...cors
+          }
+        });
+      }
+
+      if (request.method === 'POST' && pathname === '/api/subs/preview') {
+        if (!checkRateLimit(request, 'read')) {
+          return jsonResponse({ error: 'Rate limit reached. Please wait a moment.' }, 429, cors);
+        }
+        const body = await readJsonBody(request);
+        const result = await previewSubtitle({
+          item: body?.item,
+          season: body?.season,
+          episode: body?.episode
+        });
+        return jsonResponse(result, 200, cors);
+      }
+
+      if (request.method === 'POST' && pathname === '/api/subs/download') {
+        if (!checkRateLimit(request, 'read')) {
+          return jsonResponse({ error: 'Rate limit reached. Please wait a moment.' }, 429, cors);
+        }
+        const body = await readJsonBody(request);
+        const payload = await downloadSubtitlePayload({
+          item: body?.item,
+          title: body?.title,
+          year: body?.year,
+          season: body?.season,
+          episode: body?.episode,
+          language: body?.language
+        });
+        const cleanName = sanitizeDownloadFilename(payload?.filename);
+        const content = payload?.bytes ?? '';
+        return new Response(content, {
+          status: 200,
+          headers: {
+            'Content-Type': payload?.contentType || 'text/plain; charset=utf-8',
+            'Content-Disposition': `attachment; filename="${cleanName}"`,
+            'Cache-Control': 'no-store',
+            ...cors
+          }
+        });
+      }
+
       return jsonResponse({ error: 'Not found' }, 404, cors);
     } catch (err) {
-      return jsonResponse({ error: err?.message || 'Internal error' }, err?.statusCode || 500, cors);
+      const msg = redactSecrets(err?.message || 'Internal error', env);
+      return jsonResponse({ error: msg }, err?.statusCode || 500, cors);
     }
   }
 };
