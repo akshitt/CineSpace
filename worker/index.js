@@ -1191,16 +1191,14 @@ export default {
 
         const prompt = [
           'Analyze this movie or TV frame strictly from visible pixels. Output ONLY the open-ended descriptive fields in JSON (classified labels like shot scale, angle, lighting style, mood, aperture, focal length, contrast, harmony, composition style, aspect ratio are handled separately).',
-          hintLines.length ? hintLines.join('
-') : 'No title hint; identify if recognizable or use "Unknown".',
+          hintLines.length ? hintLines.join('\n') : 'No title hint; identify if recognizable or use "Unknown".',
           'Keep every value concise and beginner-friendly:',
           '- colors: 5-6 prominent colors ordered by share (2-word name, exact #RRGGBB hex, integer %, role).',
           '- colorHarmony.explanation: 1 sentence (max 16 words).',
           '- composition: techniques (2-4 short pills), framing (max 10 words), depthLayers (3 chips FG/MG/BG), focalPoint (x, y, max 6 words), note (max 15 words).',
           '- lighting: colorTemperature (e.g. "Warm 3200K + Cool 6500K"), practicalSources (2-3 tags), note (max 15 words).',
           '- lensSpecs: cameraMovementCues (2-3 words), filmLookEstimate (2-3 words), note (max 14 words).'
-        ].join('
-');
+        ].join('\n');
 
         const thinkingLevel = resolveThinkingLevel(body.thinkingLevel, 'minimal');
         const useDecisions = body.useDecisions !== false;
