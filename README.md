@@ -24,8 +24,9 @@ Stored in `akshitt/CineSpace` on branch `data` (managed via `worker/lib/github_d
 - `GET /api/health`
 - `GET /api/image?url=...`
 - `GET /api/search?q=...`
-- `GET /api/title/:type/:imdbId`
+- `GET /api/title/:type/:imdbId` (series include TVMaze episode ratings + `pulse` summary)
 - `GET /api/title/:type/:imdbId/enrich?title=...&year=...`
+- `POST /api/title/:type/:imdbId/vibecheck` — Deterministic Critic vs. Crowd & Pedigree badges + 9-dial Watch/Cinema Taste profile via `gemini-decision-1` Decisions API (6h isolate cache, graceful fallback)
 - `GET /api/title/series/:imdbId/reviews?title=...&season=...`
 - `GET /api/watchlist` | `POST /api/watchlist/toggle` | `DELETE /api/watchlist/:imdbId`
 - `GET /api/history` | `POST /api/history` | `DELETE /api/history` | `DELETE /api/history/:imdbId`

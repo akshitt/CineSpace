@@ -44,7 +44,9 @@
     searchTimer: null,
     searchAbort: null,
     enrichAbort: null,
-    seasonReviewAbort: null
+    seasonReviewAbort: null,
+    vibeCheckAbort: null,
+    activePulseKey: null
   };
 
   const SVG_TOMATO_FRESH =
@@ -610,6 +612,8 @@
     }
     if (state.enrichAbort) state.enrichAbort.abort();
     if (state.seasonReviewAbort) state.seasonReviewAbort.abort();
+    if (state.vibeCheckAbort) state.vibeCheckAbort.abort();
+    state.activePulseKey = null;
 
     $('home-stage')?.classList.add('hidden');
     $('frames-stage')?.classList.add('hidden');
@@ -669,6 +673,8 @@
           if (($('review-season-select')?.value || 'all') === 'all') {
             renderCriticReviews(state.currentTitle.reviews, state.currentTitle.title);
           }
+          renderPulseMap(state.currentTitle);
+          fetchVibeCheck(state.currentTitle);
         })
         .catch(() => {
           if (state.currentTitle?.imdbId === imdbId) {
@@ -676,6 +682,7 @@
             if (($('review-season-select')?.value || 'all') === 'all') {
               renderCriticReviews(state.currentTitle.reviews, state.currentTitle.title);
             }
+            fetchVibeCheck(state.currentTitle);
           }
         });
 
@@ -883,6 +890,387 @@
       } else {
         sp.classList.add('hidden');
       }
+    }
+
+    // Immediate deterministic VibeCheck signals + skeleton dials until enrich triggers Decisions API
+    renderVibeCheck(t, { signals: computeLocalVibeSignals(t), dials: null, loading: true });
+    renderPulseMap(t);
+  }
+
+  // ---- VibeCheck (Deterministic Signals + Decisions API Dials) ----
+
+  function parseNumeric(v) {
+    if (v == null || v === '') return null;
+    const n = Number(String(v).replace(/[^\d.-]/g, ''));
+    return Number.isFinite(n) ? n : null;
+  }
+
+  function computeLocalVibeSignals(t = {}) {
+    const r = t.ratings || {};
+    const rtCrit = parseNumeric(r?.rottenTomatoes?.tomatometer);
+    const rtAud = parseNumeric(r?.rottenTomatoes?.audienceScore);
+    const mc = parseNumeric(r?.metacritic?.score);
+    const imdb = parseNumeric(r?.imdb?.score);
+    const lb = t.type === 'movie' ? parseNumeric(r?.social?.communityScore) : null;
+    const lbCount = t.type === 'movie' ? parseNumeric(r?.social?.communityCount) : null;
+    const lbPct = lb != null ? Math.round(lb * 20) : null;
+
+    let criticVsCrowd = null;
+    const critScore = rtCrit != null ? rtCrit : (mc != null ? mc : null);
+    const crowdScore = rtAud != null ? rtAud : (imdb != null ? Math.round(imdb * 10) : null);
+
+    if (critScore != null && crowdScore != null) {
+      const delta = Math.round(critScore - crowdScore);
+      const basis = rtCrit != null && rtAud != null
+        ? `RT ${rtCrit}% critics vs ${rtAud}% audience`
+        : (rtCrit != null ? `RT ${rtCrit}% vs IMDb ${imdb}/10` : `MC ${mc} vs IMDb ${imdb}/10`);
+      if (lb != null && lb >= 3.85 && (imdb == null || lbPct - Math.round(imdb * 10) >= 6 || (lbCount != null && lbCount < 350000))) {
+        criticVsCrowd = { label: 'Cult Classic', tone: 'peak', delta, basis, summary: 'Cinephiles rate this notably higher than the mainstream.' };
+      } else if (delta >= 15) {
+        criticVsCrowd = { label: 'Critic Darling', tone: 'info', delta, basis, summary: 'Critics adore it more than casual audiences.' };
+      } else if (delta <= -15) {
+        criticVsCrowd = { label: 'Crowd Pleaser', tone: 'good', delta, basis, summary: 'Audiences love it far more than critics did.' };
+      } else if (critScore >= 80 && crowdScore >= 80) {
+        criticVsCrowd = { label: 'Universal Hit', tone: 'peak', delta, basis, summary: 'Critics and audiences strongly agree on this one.' };
+      } else if (Math.abs(delta) >= 10 && critScore >= 50 && crowdScore >= 50) {
+        criticVsCrowd = { label: 'Divisive', tone: 'warn', delta, basis, summary: 'Splits opinions between critics and the crowd.' };
+      } else if (critScore >= 68 && crowdScore >= 68) {
+        criticVsCrowd = { label: 'Well Liked', tone: 'good', delta, basis, summary: 'Solid consensus on both sides.' };
+      } else if (critScore < 55 && crowdScore < 55) {
+        criticVsCrowd = { label: 'Tough Sell', tone: 'warn', delta, basis, summary: 'Low consensus across critics and viewers.' };
+      } else {
+        criticVsCrowd = { label: 'Mixed Bag', tone: 'neutral', delta, basis, summary: 'Depends heavily on your mood and taste.' };
+      }
+    } else if (lb != null && imdb != null) {
+      const delta = Math.round(lbPct - imdb * 10);
+      criticVsCrowd = {
+        label: lb >= 3.9 && delta >= 6 ? 'Cult Classic' : (lb >= 3.8 && imdb >= 7.8 ? 'Universal Hit' : 'Well Aligned'),
+        tone: lb >= 3.8 ? 'peak' : 'good',
+        delta,
+        basis: `Letterboxd ${lb}/5 vs IMDb ${imdb}/10`,
+        summary: 'Compared across film fans and general audiences.'
+      };
+    } else if (imdb != null) {
+      criticVsCrowd = {
+        label: imdb >= 8.0 ? 'Acclaimed' : (imdb >= 7.0 ? 'Well Liked' : 'Polarizing'),
+        tone: imdb >= 8.0 ? 'peak' : (imdb >= 7.0 ? 'good' : 'neutral'),
+        delta: null,
+        basis: `IMDb ${imdb}/10`,
+        summary: 'Based on IMDb audience consensus.'
+      };
+    }
+
+    const badges = [];
+    const awardsText = String(t.awards || '').toLowerCase();
+    const countryText = String(t.country || '').trim();
+    const firstCountry = countryText.split(',')[0].trim().toLowerCase();
+    const isEnglishMajor = ['united states', 'usa', 'us', 'united kingdom', 'uk', 'canada', 'australia', 'new zealand', 'ireland'].includes(firstCountry);
+
+    if (/\b(oscar|academy award)\b/.test(awardsText) && /\b(won|winner)\b/.test(awardsText)) {
+      badges.push({ label: 'Awards Magnet', tone: 'peak', reason: 'Academy Award winner' });
+    } else if (/\b(\d+)\s+wins?\b/.test(awardsText) && parseInt((awardsText.match(/(\d+)\s+wins?/) || [])[1] || '0', 10) >= 12) {
+      badges.push({ label: 'Awards Magnet', tone: 'peak', reason: t.awards });
+    }
+    if (/\b(cannes|palme|venice|golden lion|berlin|golden bear|sundance|bafta|tiff|toronto)\b/.test(awardsText)) {
+      badges.push({ label: 'Festival Favorite', tone: 'info', reason: 'Major festival recognition' });
+    }
+    if (mc != null && mc >= 82) {
+      badges.push({ label: 'Critical Landmark', tone: 'good', reason: `Metascore ${mc}/100` });
+    } else if (rtCrit != null && rtCrit >= 92 && badges.length < 2) {
+      badges.push({ label: 'Critics Certified', tone: 'good', reason: `${rtCrit}% Tomatometer` });
+    }
+    if (firstCountry && !isEnglishMajor) {
+      badges.push({ label: 'Global Cinema', tone: 'neutral', reason: countryText.split(',')[0].trim() });
+    }
+
+    return { criticVsCrowd, pedigree: badges.slice(0, 3) };
+  }
+
+  function renderDialGroupHtml(title, items = []) {
+    return `
+      <div class="vc-group">
+        <div class="vc-group-title">${escapeHtml(title)}</div>
+        ${items.map((d) => {
+          const domLeft = d.score < 2.6;
+          const domRight = d.score > 3.4;
+          const pct = Math.max(2, Math.min(98, Number(d.pct) || 50));
+          return `
+            <div class="vc-dial">
+              <div class="vc-dial-labels">
+                <span class="vc-dial-left ${domLeft ? 'is-dom' : ''}">${escapeHtml(d.left)}</span>
+                <span class="vc-dial-right ${domRight ? 'is-dom' : ''}">${escapeHtml(d.right)}</span>
+              </div>
+              <div class="vc-track" title="${escapeHtml(d.label)}: ${d.score} / 5">
+                <div class="vc-track-ticks"><span></span><span></span><span></span><span></span><span></span></div>
+                <div class="vc-fill" style="width:${pct}%;"></div>
+                <div class="vc-knob" style="left:${pct}%;"></div>
+              </div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    `;
+  }
+
+  function renderVibeCheck(t, { signals = null, dials = null, loading = false, warning = '' } = {}) {
+    const panel = $('vibecheck-panel');
+    if (!panel) return;
+    const sig = signals || computeLocalVibeSignals(t);
+    const hasBadges = Boolean(sig?.criticVsCrowd || (sig?.pedigree && sig.pedigree.length));
+    const hasDials = Boolean(dials && ((dials.watch && dials.watch.length) || (dials.taste && dials.taste.length)));
+
+    if (!hasBadges && !hasDials && !loading) {
+      panel.classList.add('hidden');
+      return;
+    }
+    panel.classList.remove('hidden');
+
+    const badgesEl = $('vibecheck-badges');
+    if (badgesEl) {
+      const parts = [];
+      if (sig?.criticVsCrowd) {
+        const c = sig.criticVsCrowd;
+        parts.push(`<span class="vc-badge tone-${escapeHtml(c.tone || 'neutral')}" title="${escapeHtml(c.basis || '')}">${escapeHtml(c.label)}</span>`);
+      }
+      (sig?.pedigree || []).forEach((b) => {
+        parts.push(`<span class="vc-badge tone-${escapeHtml(b.tone || 'neutral')}" title="${escapeHtml(b.reason || '')}">${escapeHtml(b.label)}</span>`);
+      });
+      badgesEl.innerHTML = parts.join('');
+    }
+
+    const gapEl = $('vibecheck-gap-line');
+    if (gapEl) {
+      if (sig?.criticVsCrowd?.summary) {
+        const deltaStr = sig.criticVsCrowd.delta != null
+          ? ` (${sig.criticVsCrowd.delta > 0 ? '+' : ''}${sig.criticVsCrowd.delta} pts)`
+          : '';
+        gapEl.innerHTML = `<strong>${escapeHtml(sig.criticVsCrowd.basis || '')}${escapeHtml(deltaStr)}</strong><span>${escapeHtml(sig.criticVsCrowd.summary)}</span>`;
+        gapEl.classList.remove('hidden');
+      } else {
+        gapEl.classList.add('hidden');
+      }
+    }
+
+    const subEl = $('vibecheck-sub');
+    if (subEl) {
+      subEl.textContent = loading
+        ? 'Scoring watch dials & cinema flavor…'
+        : (hasDials ? 'Spoiler-free cinema profile · Watch dials & flavor axes' : 'Spoiler-free consensus signals');
+    }
+
+    const dialsEl = $('vibecheck-dials');
+    if (!dialsEl) return;
+    if (loading) {
+      const skel = (n) => Array.from({ length: n }, () => '<div class="vc-skeleton"></div>').join('');
+      dialsEl.innerHTML = `
+        <div class="vc-group"><div class="vc-group-title">Watch Dials</div>${skel(5)}</div>
+        <div class="vc-group"><div class="vc-group-title">Cinema Taste</div>${skel(4)}</div>
+      `;
+      return;
+    }
+    if (hasDials) {
+      dialsEl.innerHTML =
+        renderDialGroupHtml('Watch Dials', dials.watch || []) +
+        renderDialGroupHtml('Cinema Taste', dials.taste || []);
+      return;
+    }
+    dialsEl.innerHTML = warning
+      ? `<p class="vc-note">${escapeHtml(warning)}</p>`
+      : '';
+  }
+
+  async function fetchVibeCheck(t) {
+    if (!t || !t.imdbId || !getApiBase()) return;
+    if (state.vibeCheckAbort) state.vibeCheckAbort.abort();
+    const controller = new AbortController();
+    state.vibeCheckAbort = controller;
+
+    const payloadBody = {
+      titleData: {
+        title: t.title,
+        year: t.year,
+        type: t.type,
+        runtime: t.runtime,
+        genres: t.genres,
+        country: t.country,
+        director: t.director,
+        awards: t.awards,
+        description: t.description,
+        ratings: t.ratings,
+        reviews: {
+          items: (t.reviews?.items || []).slice(0, 4).map((r) => ({
+            outlet: r.outlet,
+            title: r.title,
+            snippet: r.snippet
+          }))
+        }
+      }
+    };
+
+    try {
+      const res = await fetch(
+        apiUrl(`/api/title/${encodeURIComponent(t.type)}/${encodeURIComponent(t.imdbId)}/vibecheck`),
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payloadBody),
+          signal: controller.signal
+        }
+      );
+      if (!res.ok) throw new Error('VibeCheck unavailable');
+      const data = await res.json();
+      if (state.currentTitle?.imdbId !== t.imdbId) return;
+      renderVibeCheck(state.currentTitle, {
+        signals: data.signals || computeLocalVibeSignals(state.currentTitle),
+        dials: data.dials || null,
+        loading: false,
+        warning: data.dials ? '' : ''
+      });
+    } catch (err) {
+      if (err?.name === 'AbortError') return;
+      if (state.currentTitle?.imdbId === t.imdbId) {
+        renderVibeCheck(state.currentTitle, {
+          signals: computeLocalVibeSignals(state.currentTitle),
+          dials: null,
+          loading: false
+        });
+      }
+    }
+  }
+
+  // ---- PulseMap (Series Episode Trajectory) ----
+
+  function renderPulseMap(t) {
+    const panel = $('pulsemap-panel');
+    if (!panel) return;
+    const pulse = t?.type === 'series' ? t.pulse : null;
+    if (!pulse || !Array.isArray(pulse.episodes) || !pulse.episodes.length) {
+      panel.classList.add('hidden');
+      return;
+    }
+    panel.classList.remove('hidden');
+
+    const subEl = $('pulsemap-sub');
+    if (subEl) {
+      subEl.textContent = pulse.hasRatings
+        ? `${pulse.bingeLabel} · ${pulse.averageRating.toFixed(1)} avg across ${pulse.ratedCount} rated episodes`
+        : `${pulse.bingeLabel} · Episode ratings unavailable from TVMaze`;
+    }
+
+    const chipsEl = $('pulsemap-chips');
+    if (chipsEl) {
+      const chips = [];
+      if (pulse.trend) {
+        chips.push(`<span class="pm-chip tone-${escapeHtml(pulse.trend.tone || 'neutral')}" title="${escapeHtml(pulse.trend.detail || '')}">${escapeHtml(pulse.trend.label)}</span>`);
+      }
+      if (pulse.peak) {
+        chips.push(`<span class="pm-chip tone-peak">Peak S${pulse.peak.season}E${pulse.peak.episode} · ${pulse.peak.rating}</span>`);
+      }
+      if (pulse.hook) {
+        chips.push(`<span class="pm-chip tone-good" title="First big jump (+${pulse.hook.jumpFromStart}) from opening">Hook S${pulse.hook.season}E${pulse.hook.episode}</span>`);
+      }
+      if (pulse.lowest && pulse.peak && pulse.lowest.rating < pulse.peak.rating - 0.6) {
+        chips.push(`<span class="pm-chip tone-warn">Low S${pulse.lowest.season}E${pulse.lowest.episode} · ${pulse.lowest.rating}</span>`);
+      }
+      chipsEl.innerHTML = chips.join('');
+    }
+
+    const barsWrap = $('pulsemap-bars-wrap');
+    const barsEl = $('pulsemap-bars');
+    const detailEl = $('pulsemap-detail');
+    if (!pulse.hasRatings) {
+      if (barsWrap) barsWrap.classList.add('hidden');
+      if (detailEl) detailEl.classList.add('hidden');
+      return;
+    }
+    if (barsWrap) barsWrap.classList.remove('hidden');
+
+    // Default active bar to Peak episode
+    const defaultKey = pulse.peak ? `${pulse.peak.season}:${pulse.peak.episode}` : `${pulse.episodes[0].season}:${pulse.episodes[0].episode}`;
+    if (!state.activePulseKey || !pulse.episodes.some((e) => `${e.season}:${e.episode}` === state.activePulseKey)) {
+      state.activePulseKey = defaultKey;
+    }
+
+    const floor = Math.max(4.0, Math.min(6.5, (pulse.minRating || 6.0) - 0.8));
+    const ceil = Math.min(10.0, Math.max(9.0, (pulse.maxRating || 9.5) + 0.3));
+    const bySeason = new Map();
+    pulse.episodes.forEach((ep) => {
+      if (!bySeason.has(ep.season)) bySeason.set(ep.season, []);
+      bySeason.get(ep.season).push(ep);
+    });
+    const avgBySeason = new Map((pulse.seasonAverages || []).map((s) => [s.season, s.average]));
+
+    if (barsEl) {
+      barsEl.innerHTML = [...bySeason.entries()].sort((a, b) => a[0] - b[0]).map(([sNum, eps]) => {
+        const sAvg = avgBySeason.get(sNum);
+        const barHtml = eps.map((ep) => {
+          const key = `${ep.season}:${ep.episode}`;
+          const active = key === state.activePulseKey;
+          const pct = ep.rating != null
+            ? Math.max(14, Math.min(100, Math.round(((ep.rating - floor) / (ceil - floor)) * 100)))
+            : 18;
+          const tier = ep.rating == null ? 'tier-none'
+            : (ep.rating >= 9.0 ? 'tier-peak' : (ep.rating >= 8.0 ? 'tier-high' : (ep.rating >= 7.0 ? 'tier-mid' : 'tier-low')));
+          return `
+            <button type="button" class="pm-bar-btn ${active ? 'is-active' : ''}" data-pulse-key="${key}" title="S${ep.season}E${ep.episode} · ${escapeHtml(ep.name)}${ep.rating != null ? ` (${ep.rating})` : ''}">
+              <span class="pm-bar-fill ${tier}" style="height:${pct}%;"></span>
+            </button>
+          `;
+        }).join('');
+        return `
+          <div class="pm-season-group">
+            <div class="pm-season-bars">${barHtml}</div>
+            <div class="pm-season-foot">
+              <span>S${sNum}</span>
+              <span>${sAvg != null ? sAvg.toFixed(1) : '—'}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      barsEl.querySelectorAll('[data-pulse-key]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.activePulseKey = btn.dataset.pulseKey;
+          renderPulseMap(state.currentTitle);
+        });
+      });
+    }
+
+    const activeEp = pulse.episodes.find((e) => `${e.season}:${e.episode}` === state.activePulseKey);
+    if (detailEl && activeEp) {
+      const metaBits = [
+        activeEp.released ? activeEp.released.slice(0, 10) : '',
+        activeEp.runtime ? `${activeEp.runtime} min` : ''
+      ].filter(Boolean).join(' · ');
+      detailEl.innerHTML = `
+        <div class="pm-detail-main">
+          <div class="pm-detail-title">
+            <span>S${activeEp.season}E${activeEp.episode} · ${escapeHtml(activeEp.name)}</span>
+            ${activeEp.rating != null ? `<span class="pm-detail-score">${activeEp.rating} / 10</span>` : ''}
+          </div>
+          ${metaBits ? `<div class="pm-detail-meta">${escapeHtml(metaBits)}</div>` : ''}
+          ${activeEp.overview ? `<p class="pm-detail-overview">${escapeHtml(activeEp.overview)}</p>` : ''}
+        </div>
+        <div class="pm-detail-actions">
+          <button type="button" class="pm-jump-btn" id="pm-jump-season-btn">Open Season ${activeEp.season}</button>
+          <button type="button" class="pm-jump-btn" id="pm-jump-reviews-btn">Season ${activeEp.season} reviews</button>
+        </div>
+      `;
+      detailEl.classList.remove('hidden');
+
+      $('pm-jump-season-btn')?.addEventListener('click', () => {
+        state.selectedSeason = activeEp.season;
+        renderSeasons();
+        $('seasons-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+      $('pm-jump-reviews-btn')?.addEventListener('click', () => {
+        const sel = $('review-season-select');
+        if (sel) {
+          sel.value = String(activeEp.season);
+          sel.dispatchEvent(new Event('change'));
+          sel.closest('.reviews-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      });
     }
   }
 

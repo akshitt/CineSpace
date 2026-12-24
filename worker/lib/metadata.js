@@ -199,6 +199,19 @@ async function fetchTVMaze(imdbId) {
   return res.json();
 }
 
+async function fetchTVMazeEpisodes(tvmazeId) {
+  if (!tvmazeId) return [];
+  try {
+    const url = `https://api.tvmaze.com/shows/${encodeURIComponent(tvmazeId)}/episodes`;
+    const res = await fetchWithTimeout(url, { headers: { Accept: 'application/json' } }, 7000);
+    if (!res.ok) return [];
+    const list = await res.json();
+    return Array.isArray(list) ? list : [];
+  } catch {
+    return [];
+  }
+}
+
 // 4. Rotten Tomatoes Search + Direct HTML Parse (strict scorecard JSON only)
 function buildRtSlugs(title, year) {
   const base = stripDiacritics(title)
@@ -1079,30 +1092,204 @@ function buildSerializdShowUrl(title, tmdbId) {
     : `https://www.serializd.com/show/${tmdbId}`;
 }
 
-function buildSeasons(videos = []) {
-  if (!Array.isArray(videos) || !videos.length) return [];
-  const regular = videos.filter((v) => Number(v.season) > 0);
-  const pool = regular.length ? regular : videos;
-  const map = new Map();
-  for (const ep of pool) {
-    const seasonNum = Number(ep.season) || 0;
-    if (!map.has(seasonNum)) map.set(seasonNum, []);
-    map.get(seasonNum).push({
-      id: ep.id || `${seasonNum}:${ep.episode || ep.number || 0}`,
-      season: seasonNum,
-      episode: Number(ep.episode || ep.number) || 0,
-      name: ep.name || ep.title || `Episode ${ep.episode || ep.number || ''}`,
-      overview: ep.overview || ep.description || '',
-      thumbnail: ep.thumbnail || '',
-      released: ep.released || ep.firstAired || ''
-    });
+function buildSeasons(videos = [], tvEpisodes = []) {
+  const tvByKey = new Map();
+  if (Array.isArray(tvEpisodes)) {
+    for (const ep of tvEpisodes) {
+      const s = Number(ep?.season) || 0;
+      const e = Number(ep?.number) || 0;
+      if (s > 0 && e > 0) tvByKey.set(`${s}:${e}`, ep);
+    }
   }
+
+  const map = new Map();
+  const hasCinemeta = Array.isArray(videos) && videos.length > 0;
+  if (hasCinemeta) {
+    const regular = videos.filter((v) => Number(v.season) > 0);
+    const pool = regular.length ? regular : videos;
+    for (const ep of pool) {
+      const seasonNum = Number(ep.season) || 0;
+      const epNum = Number(ep.episode || ep.number) || 0;
+      const tv = tvByKey.get(`${seasonNum}:${epNum}`) || null;
+      const tvRating = tv?.rating?.average != null ? Number(tv.rating.average) : null;
+      const tvSummary = tv?.summary ? decodeHtml(tv.summary).trim() : '';
+      if (!map.has(seasonNum)) map.set(seasonNum, []);
+      map.get(seasonNum).push({
+        id: ep.id || `${seasonNum}:${epNum}`,
+        season: seasonNum,
+        episode: epNum,
+        name: ep.name || ep.title || tv?.name || `Episode ${epNum || ''}`,
+        overview: (ep.overview || ep.description || tvSummary || '').trim(),
+        thumbnail: ep.thumbnail || tv?.image?.medium || tv?.image?.original || '',
+        released: ep.released || ep.firstAired || tv?.airdate || '',
+        runtime: Number(tv?.runtime) || null,
+        rating: Number.isFinite(tvRating) ? Number(tvRating.toFixed(1)) : null
+      });
+    }
+  } else if (Array.isArray(tvEpisodes) && tvEpisodes.length) {
+    for (const ep of tvEpisodes) {
+      const seasonNum = Number(ep?.season) || 0;
+      const epNum = Number(ep?.number) || 0;
+      if (seasonNum <= 0 || epNum <= 0) continue;
+      const tvRating = ep?.rating?.average != null ? Number(ep.rating.average) : null;
+      if (!map.has(seasonNum)) map.set(seasonNum, []);
+      map.get(seasonNum).push({
+        id: `${seasonNum}:${epNum}`,
+        season: seasonNum,
+        episode: epNum,
+        name: ep.name || `Episode ${epNum}`,
+        overview: ep.summary ? decodeHtml(ep.summary).trim() : '',
+        thumbnail: ep.image?.medium || ep.image?.original || '',
+        released: ep.airdate || '',
+        runtime: Number(ep.runtime) || null,
+        rating: Number.isFinite(tvRating) ? Number(tvRating.toFixed(1)) : null
+      });
+    }
+  }
+
   return [...map.entries()]
     .sort((a, b) => a[0] - b[0])
     .map(([season, episodes]) => ({
       season,
       episodes: episodes.sort((a, b) => a.episode - b.episode)
     }));
+}
+
+function buildPulseMap(seasons = [], avgRuntimeStr = '') {
+  if (!Array.isArray(seasons) || !seasons.length) return null;
+  const flat = [];
+  const seasonAverages = [];
+  let totalMinutes = 0;
+  const fallbackMinMatch = String(avgRuntimeStr || '').match(/(\d+)/);
+  const fallbackMin = fallbackMinMatch ? Number(fallbackMinMatch[1]) : 0;
+
+  for (const s of seasons) {
+    if (Number(s.season) <= 0) continue;
+    const eps = Array.isArray(s.episodes) ? s.episodes : [];
+    const rated = [];
+    for (const ep of eps) {
+      const r = ep?.rating != null && Number.isFinite(Number(ep.rating)) ? Number(ep.rating) : null;
+      if (r != null) rated.push(r);
+      totalMinutes += Number(ep.runtime) || fallbackMin || 0;
+      flat.push({
+        season: Number(ep.season),
+        episode: Number(ep.episode),
+        name: ep.name || `Episode ${ep.episode}`,
+        rating: r,
+        overview: ep.overview || '',
+        released: ep.released || '',
+        runtime: ep.runtime || null
+      });
+    }
+    seasonAverages.push({
+      season: Number(s.season),
+      count: eps.length,
+      ratedCount: rated.length,
+      average: rated.length ? Number((rated.reduce((a, b) => a + b, 0) / rated.length).toFixed(2)) : null
+    });
+  }
+
+  const totalEpisodes = flat.length;
+  if (!totalEpisodes) return null;
+
+  const bingeHours = totalMinutes > 0 ? Math.round((totalMinutes / 60) * 10) / 10 : null;
+  const bingeLabel = bingeHours != null
+    ? `${totalEpisodes} eps · ~${bingeHours % 1 === 0 ? bingeHours : bingeHours.toFixed(1)}h total`
+    : `${totalEpisodes} eps · ${seasonAverages.length} season${seasonAverages.length === 1 ? '' : 's'}`;
+
+  const ratedEps = flat.filter((e) => e.rating != null);
+  if (!ratedEps.length) {
+    return {
+      hasRatings: false,
+      totalEpisodes,
+      ratedCount: 0,
+      averageRating: null,
+      minRating: null,
+      maxRating: null,
+      peak: null,
+      lowest: null,
+      hook: null,
+      trend: null,
+      seasonAverages,
+      bingeLabel,
+      episodes: flat
+    };
+  }
+
+  const avg = ratedEps.reduce((sum, e) => sum + e.rating, 0) / ratedEps.length;
+  let peak = ratedEps[0];
+  let lowest = ratedEps[0];
+  for (const e of ratedEps) {
+    if (e.rating > peak.rating) peak = e;
+    if (e.rating < lowest.rating) lowest = e;
+  }
+
+  // "The Hook": first episode jumping noticeably above opening baseline
+  let hook = null;
+  if (ratedEps.length >= 3) {
+    const startBaseline = ratedEps.length >= 4
+      ? (ratedEps[0].rating + ratedEps[1].rating) / 2
+      : ratedEps[0].rating;
+    const candidate = ratedEps.slice(1, Math.min(ratedEps.length, 10)).find(
+      (e) => e.rating - startBaseline >= 0.4 && e.rating >= Math.max(7.2, avg - 0.1)
+    );
+    if (candidate) {
+      hook = {
+        season: candidate.season,
+        episode: candidate.episode,
+        name: candidate.name,
+        rating: candidate.rating,
+        jumpFromStart: Number((candidate.rating - startBaseline).toFixed(1))
+      };
+    }
+  }
+
+  // Season / trajectory trend label
+  let trend = { label: 'Consistent', tone: 'good', detail: 'Steady quality across its run' };
+  const spread = peak.rating - lowest.rating;
+  const ratedSeasons = seasonAverages.filter((s) => s.average != null);
+  if (ratedSeasons.length >= 2) {
+    const first = ratedSeasons[0].average;
+    const last = ratedSeasons[ratedSeasons.length - 1].average;
+    const bestS = ratedSeasons.reduce((a, b) => (b.average > a.average ? b : a));
+    const worstS = ratedSeasons.reduce((a, b) => (b.average < a.average ? b : a));
+    if (last - first >= 0.5) {
+      trend = { label: 'Gets better', tone: 'peak', detail: `S${last > first ? ratedSeasons[ratedSeasons.length - 1].season : 1} averages ${(last - first).toFixed(1)} higher than S${ratedSeasons[0].season}` };
+    } else if (first - last >= 0.55) {
+      trend = { label: 'Peaks early', tone: 'warn', detail: `Strongest in S${bestS.season} (${bestS.average.toFixed(1)} avg)` };
+    } else if (bestS.average - worstS.average >= 0.65 && worstS.season !== ratedSeasons[0].season) {
+      trend = { label: `Dip in S${worstS.season}`, tone: 'warn', detail: `S${worstS.season} drops to ${worstS.average.toFixed(1)} avg before/after S${bestS.season}` };
+    } else if (spread >= 2.0) {
+      trend = { label: 'Highs & lows', tone: 'neutral', detail: `${spread.toFixed(1)}-point spread between lowest and peak` };
+    } else if (avg >= 8.2 && spread <= 1.2) {
+      trend = { label: 'All-timer run', tone: 'peak', detail: 'Rarely misses across episodes' };
+    }
+  } else if (ratedEps.length >= 4) {
+    const half = Math.floor(ratedEps.length / 2);
+    const firstHalf = ratedEps.slice(0, half).reduce((s, e) => s + e.rating, 0) / half;
+    const secondHalf = ratedEps.slice(half).reduce((s, e) => s + e.rating, 0) / (ratedEps.length - half);
+    if (secondHalf - firstHalf >= 0.45) {
+      trend = { label: 'Builds momentum', tone: 'peak', detail: 'Second half climbs strongly' };
+    } else if (firstHalf - secondHalf >= 0.55) {
+      trend = { label: 'Front-loaded', tone: 'warn', detail: 'Stronger opening half than finish' };
+    }
+  }
+
+  return {
+    hasRatings: true,
+    totalEpisodes,
+    ratedCount: ratedEps.length,
+    averageRating: Number(avg.toFixed(2)),
+    minRating: lowest.rating,
+    maxRating: peak.rating,
+    peak,
+    lowest,
+    hook,
+    trend,
+    seasonAverages,
+    bingeLabel,
+    episodes: flat
+  };
 }
 
 export async function getTitleCore(type, imdbId) {
@@ -1138,6 +1325,10 @@ export async function getTitleCore(type, imdbId) {
     err.statusCode = 404;
     throw err;
   }
+
+  const tvEpisodes = normType === 'series' && tvmaze?.id
+    ? await fetchTVMazeEpisodes(tvmaze.id)
+    : [];
 
   const title = meta?.name || tvmaze?.name || imdbId;
   const year = String(
@@ -1224,8 +1415,12 @@ export async function getTitleCore(type, imdbId) {
       rogerEbert: { outlet: 'RogerEbert.com', primary: null, alternates: [] },
       season: null
     },
-    seasons: normType === 'series' ? buildSeasons(meta?.videos || []) : []
+    seasons: normType === 'series' ? buildSeasons(meta?.videos || [], tvEpisodes) : [],
+    pulse: null
   };
+  if (normType === 'series') {
+    corePayload.pulse = buildPulseMap(corePayload.seasons, corePayload.runtime);
+  }
 
   setCache(coreCacheKey, corePayload, TITLE_TTL_MS);
   return {

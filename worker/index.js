@@ -757,6 +757,263 @@ function applyTriageToVisual(visual, triage) {
   return visual;
 }
 
+const VIBE_CHECK_CACHE = new Map();
+const VIBE_CHECK_TTL_MS = 6 * 60 * 60 * 1000;
+
+const VIBE_DIAL_META = {
+  pacing: { key: 'pacing', group: 'watch', left: 'Slow-burn', right: 'Relentless', label: 'Pacing' },
+  weight: { key: 'weight', group: 'watch', left: 'Breezy / Comfort', right: 'Emotionally Heavy', label: 'Weight' },
+  attention: { key: 'attention', group: 'watch', left: 'Second-screen OK', right: 'Eyes-on', label: 'Attention' },
+  endingPayoff: { key: 'endingPayoff', group: 'watch', left: 'Ambiguous / Arthouse', right: 'Satisfying / Cathartic', label: 'Ending Payoff' },
+  rewatchability: { key: 'rewatchability', group: 'watch', left: 'One-and-done', right: 'Rich on rewatch', label: 'Rewatchability' },
+  realism: { key: 'realism', group: 'taste', left: 'Realism', right: 'Heightened / Surreal', label: 'Reality' },
+  storyMode: { key: 'storyMode', group: 'taste', left: 'Plot-driven', right: 'Vibe / Character', label: 'Engine' },
+  expression: { key: 'expression', group: 'taste', left: 'Dialogue-heavy', right: 'Visual Storytelling', label: 'Language' },
+  chaos: { key: 'chaos', group: 'taste', left: 'Grounded', right: 'Wild / Unhinged', label: 'Temperature' }
+};
+
+function parseNum(v) {
+  if (v == null || v === '') return null;
+  const n = Number(String(v).replace(/[^\d.-]/g, ''));
+  return Number.isFinite(n) ? n : null;
+}
+
+function buildDeterministicVibeSignals(t = {}) {
+  const ratings = t.ratings || {};
+  const rtCrit = parseNum(ratings?.rottenTomatoes?.tomatometer);
+  const rtAud = parseNum(ratings?.rottenTomatoes?.audienceScore);
+  const mc = parseNum(ratings?.metacritic?.score);
+  const imdb = parseNum(ratings?.imdb?.score);
+  const lb = t.type === 'movie' ? parseNum(ratings?.social?.communityScore) : null;
+  const lbCount = t.type === 'movie' ? parseNum(ratings?.social?.communityCount) : null;
+
+  let criticVsCrowd = null;
+  const critScore = rtCrit != null ? rtCrit : (mc != null ? mc : null);
+  const crowdScore = rtAud != null ? rtAud : (imdb != null ? Math.round(imdb * 10) : null);
+  const lbPct = lb != null ? Math.round(lb * 20) : null;
+
+  if (critScore != null && crowdScore != null) {
+    const delta = Math.round(critScore - crowdScore); // + means critics higher, - means crowd higher
+    const basis = rtCrit != null && rtAud != null
+      ? `RT ${rtCrit}% critics vs ${rtAud}% audience`
+      : (rtCrit != null ? `RT ${rtCrit}% vs IMDb ${imdb}/10` : `MC ${mc} vs IMDb ${imdb}/10`);
+
+    if (lb != null && lb >= 3.85 && (imdb == null || lbPct - Math.round(imdb * 10) >= 6 || (lbCount != null && lbCount < 350000))) {
+      criticVsCrowd = { label: 'Cult Classic', tone: 'peak', delta, basis, summary: 'Cinephiles rate this notably higher than the mainstream.' };
+    } else if (delta >= 15) {
+      criticVsCrowd = { label: 'Critic Darling', tone: 'info', delta, basis, summary: 'Critics adore it more than casual audiences.' };
+    } else if (delta <= -15) {
+      criticVsCrowd = { label: 'Crowd Pleaser', tone: 'good', delta, basis, summary: 'Audiences love it far more than critics did.' };
+    } else if (critScore >= 80 && crowdScore >= 80) {
+      criticVsCrowd = { label: 'Universal Hit', tone: 'peak', delta, basis, summary: 'Critics and audiences strongly agree on this one.' };
+    } else if (Math.abs(delta) >= 10 && critScore >= 50 && crowdScore >= 50) {
+      criticVsCrowd = { label: 'Divisive', tone: 'warn', delta, basis, summary: 'Splits opinions between critics and the crowd.' };
+    } else if (critScore >= 68 && crowdScore >= 68) {
+      criticVsCrowd = { label: 'Well Liked', tone: 'good', delta, basis, summary: 'Solid consensus on both sides.' };
+    } else if (critScore < 55 && crowdScore < 55) {
+      criticVsCrowd = { label: 'Tough Sell', tone: 'warn', delta, basis, summary: 'Low consensus across critics and viewers.' };
+    } else {
+      criticVsCrowd = { label: 'Mixed Bag', tone: 'neutral', delta, basis, summary: 'Depends heavily on your mood and taste.' };
+    }
+  } else if (lb != null && imdb != null) {
+    const delta = Math.round(lbPct - imdb * 10);
+    const basis = `Letterboxd ${lb}/5 vs IMDb ${imdb}/10`;
+    if (lb >= 3.9 && delta >= 6) {
+      criticVsCrowd = { label: 'Cult Classic', tone: 'peak', delta, basis, summary: 'A Letterboxd favorite punching above its mainstream score.' };
+    } else if (lb >= 3.8 && imdb >= 7.8) {
+      criticVsCrowd = { label: 'Universal Hit', tone: 'peak', delta, basis, summary: 'Loved on both Letterboxd and IMDb.' };
+    } else {
+      criticVsCrowd = { label: delta >= 8 ? 'Cinephile Pick' : (delta <= -8 ? 'Mainstream Hit' : 'Well Aligned'), tone: 'good', delta, basis, summary: delta >= 8 ? 'Film fans rate this higher than general audiences.' : 'Consistent scores across communities.' };
+    }
+  } else if (imdb != null) {
+    criticVsCrowd = {
+      label: imdb >= 8.0 ? 'Acclaimed' : (imdb >= 7.0 ? 'Well Liked' : 'Polarizing'),
+      tone: imdb >= 8.0 ? 'peak' : (imdb >= 7.0 ? 'good' : 'neutral'),
+      delta: null,
+      basis: `IMDb ${imdb}/10`,
+      summary: 'Based on IMDb audience consensus.'
+    };
+  }
+
+  // Prestige / Pedigree badges
+  const badges = [];
+  const awardsText = String(t.awards || '').toLowerCase();
+  const countryText = String(t.country || '').trim();
+  const firstCountry = countryText.split(',')[0].trim().toLowerCase();
+  const isEnglishMajor = ['united states', 'usa', 'us', 'united kingdom', 'uk', 'canada', 'australia', 'new zealand', 'ireland'].includes(firstCountry);
+
+  if (/\b(oscar|academy award)\b/.test(awardsText) && /\b(won|winner)\b/.test(awardsText)) {
+    badges.push({ label: 'Awards Magnet', tone: 'peak', reason: 'Academy Award winner' });
+  } else if (/\b(won\s+\d+\s+oscars?|won\s+\d+\s+emmys?|bafta|golden globe)\b/.test(awardsText) || /\b(\d+)\s+wins?\b/.test(awardsText) && parseInt((awardsText.match(/(\d+)\s+wins?/) || [])[1] || '0', 10) >= 12) {
+    badges.push({ label: 'Awards Magnet', tone: 'peak', reason: t.awards });
+  }
+
+  if (/\b(cannes|palme|venice|golden lion|berlin|golden bear|sundance|bafta|tiff|toronto)\b/.test(awardsText)) {
+    badges.push({ label: 'Festival Favorite', tone: 'info', reason: 'Major festival recognition' });
+  }
+
+  if (mc != null && mc >= 82) {
+    badges.push({ label: 'Critical Landmark', tone: 'good', reason: `Metascore ${mc}/100` });
+  } else if (rtCrit != null && rtCrit >= 92 && badges.length < 2) {
+    badges.push({ label: 'Critics Certified', tone: 'good', reason: `${rtCrit}% Tomatometer` });
+  }
+
+  if (firstCountry && !isEnglishMajor) {
+    badges.push({ label: 'Global Cinema', tone: 'neutral', reason: countryText.split(',')[0].trim() });
+  }
+
+  return {
+    criticVsCrowd,
+    pedigree: badges.slice(0, 3)
+  };
+}
+
+function buildVibeCheckQuestions() {
+  return {
+    pacing: {
+      type: 'score',
+      instructions: 'Rate narrative pacing from 1 (very slow-burn, meditative) to 5 (relentless, fast-moving).',
+      criteria: {
+        '1': 'Deeply slow-burn, patient, contemplative.',
+        '2': 'Measured, unhurried build.',
+        '3': 'Balanced rhythm with breathing room.',
+        '4': 'Brisk, propulsive momentum.',
+        '5': 'Relentless edge-of-seat pace.'
+      }
+    },
+    weight: {
+      type: 'score',
+      instructions: 'Rate emotional weight from 1 (breezy, light comfort watch) to 5 (emotionally devastating or heavy).',
+      criteria: {
+        '1': 'Light, breezy, easy comfort.',
+        '2': 'Playful with minor stakes.',
+        '3': 'Balanced drama and levity.',
+        '4': 'Serious, resonant, lingers after.',
+        '5': 'Bleak, intense, or devastating.'
+      }
+    },
+    attention: {
+      type: 'score',
+      instructions: 'Rate viewer attention required from 1 (casual/second-screen OK) to 5 (eyes-on, dense details/subtitles/mystery).',
+      criteria: {
+        '1': 'Easy background or casual watch.',
+        '2': 'Light focus needed.',
+        '3': 'Worth putting the phone down.',
+        '4': 'Demands steady focus for clues or craft.',
+        '5': 'Fully locked-in, miss a scene and you miss it.'
+      }
+    },
+    endingPayoff: {
+      type: 'score',
+      instructions: 'Rate typical ending style from 1 (ambiguous, open-ended, arthouse) to 5 (neat, cathartic, crowd-pleasing payoff).',
+      criteria: {
+        '1': 'Open-ended, cryptic, or unresolved.',
+        '2': 'Bittersweet or lingering ambiguity.',
+        '3': 'Mixed — resolves core arc with texture.',
+        '4': 'Clear, emotionally satisfying close.',
+        '5': 'Big cathartic, triumphant, or neat payoff.'
+      }
+    },
+    rewatchability: {
+      type: 'score',
+      instructions: 'Rate rewatchability from 1 (one-and-done experience) to 5 (rich layers, twists, or comfort worth rewatching).',
+      criteria: {
+        '1': 'Best experienced once.',
+        '2': 'Occasional revisit.',
+        '3': 'Solid second watch.',
+        '4': 'Reveals new details on rewatch.',
+        '5': 'Endlessly rewatchable classic or comfort.'
+      }
+    },
+    realism: {
+      type: 'score',
+      instructions: 'Rate world style from 1 (grounded naturalism/realism) to 5 (heightened, stylized, surreal, or fantastical).',
+      criteria: {
+        '1': 'Raw, documentary-like realism.',
+        '2': 'Grounded with slight polish.',
+        '3': 'Balanced cinematic realism.',
+        '4': 'Noticeably stylized or elevated world.',
+        '5': 'Fully surreal, fantastical, or hyper-stylized.'
+      }
+    },
+    storyMode: {
+      type: 'score',
+      instructions: 'Rate storytelling engine from 1 (tightly plot-driven) to 5 (vibe, mood, and character-driven).',
+      criteria: {
+        '1': 'Pure plot mechanics and twists.',
+        '2': 'Plot-forward with character beats.',
+        '3': 'Equal plot and character.',
+        '4': 'Character-first, looser plot.',
+        '5': 'Hangout vibe, mood, and inner life.'
+      }
+    },
+    expression: {
+      type: 'score',
+      instructions: 'Rate primary storytelling medium from 1 (dialogue-heavy, witty/talky) to 5 (visual storytelling, atmosphere, spectacle).',
+      criteria: {
+        '1': 'Very talky, driven by sharp dialogue.',
+        '2': 'Leans on conversation and monologue.',
+        '3': 'Balanced script and imagery.',
+        '4': 'Strong visual grammar and framing.',
+        '5': 'Driven by pure images, sound, and silence.'
+      }
+    },
+    chaos: {
+      type: 'score',
+      instructions: 'Rate tonal energy from 1 (calm, restrained, grounded) to 5 (wild, eccentric, chaotic, or unhinged).',
+      criteria: {
+        '1': 'Composed, quiet, restrained.',
+        '2': 'Controlled classic tone.',
+        '3': 'Playful flashes or mild edge.',
+        '4': 'Bold, eccentric, unpredictable.',
+        '5': 'Feral, unhinged, maximalist chaos.'
+      }
+    }
+  };
+}
+
+function summarizeVibeDials(answers) {
+  if (!answers || typeof answers !== 'object') return null;
+  const watch = [];
+  const taste = [];
+  for (const meta of Object.values(VIBE_DIAL_META)) {
+    const raw = Number(answers[meta.key]?.score);
+    if (!Number.isFinite(raw)) continue;
+    const clamped = Math.max(1, Math.min(5, raw));
+    const entry = {
+      ...meta,
+      score: Number(clamped.toFixed(2)),
+      pct: Math.round(((clamped - 1) / 4) * 100),
+      confidence: Number(Number(answers[meta.key]?.confidence ?? 0).toFixed(2))
+    };
+    if (meta.group === 'watch') watch.push(entry);
+    else taste.push(entry);
+  }
+  if (!watch.length && !taste.length) return null;
+  return { watch, taste };
+}
+
+function buildVibeCheckInput(t = {}) {
+  const reviewSnippets = (t.reviews?.items || [])
+    .slice(0, 4)
+    .map((r) => `- ${r.outlet || 'Critic'}: ${r.title || ''}${r.snippet ? ` — ${r.snippet}` : ''}`)
+    .filter((s) => s.length > 6)
+    .join('\n');
+
+  const lines = [
+    `Title: ${t.title || t.imdbId || 'Unknown'} (${t.year || 'n/a'}) [${t.type === 'series' ? 'TV Series' : 'Film'}]`,
+    t.runtime ? `Runtime: ${t.runtime}` : '',
+    Array.isArray(t.genres) && t.genres.length ? `Genres: ${t.genres.join(', ')}` : '',
+    t.country ? `Country: ${t.country}` : '',
+    Array.isArray(t.director) && t.director.length ? `Director/Creator: ${t.director.slice(0, 3).join(', ')}` : '',
+    t.awards ? `Awards: ${t.awards}` : '',
+    `Ratings: IMDb ${t.ratings?.imdb?.score || 'n/a'}, RT Critics ${t.ratings?.rottenTomatoes?.tomatometer ?? 'n/a'}%, RT Audience ${t.ratings?.rottenTomatoes?.audienceScore ?? 'n/a'}%, Metacritic ${t.ratings?.metacritic?.score ?? 'n/a'}, Letterboxd ${t.ratings?.social?.communityScore ?? 'n/a'}`,
+    t.description ? `Synopsis: ${String(t.description).slice(0, 600)}` : '',
+    reviewSnippets ? `Critic snippets:\n${reviewSnippets}` : ''
+  ].filter(Boolean);
+  return lines.join('\n');
+}
+
 async function callGeminiDecisions(env, input, questions, model = null) {
   const apiKey = String(env?.GEMINI_API_KEY || '').trim();
   if (!apiKey) {
@@ -916,6 +1173,60 @@ export default {
         const season = reqUrl.searchParams.get('season');
         const reviews = await getSeriesSeasonReviews(seasonReviewsMatch[1], titleHint, season);
         return jsonResponse({ reviews }, 200, cors);
+      }
+
+      const vibeCheckMatch = pathname.match(/^\/api\/title\/(movie|series)\/(tt\d+)\/vibecheck$/);
+      if (request.method === 'POST' && vibeCheckMatch) {
+        if (!checkRateLimit(request, 'read')) {
+          return jsonResponse({ error: 'Rate limit reached. Please wait a moment.' }, 429, cors);
+        }
+        const [, vType, vImdbId] = vibeCheckMatch;
+        const body = (await readJsonBody(request)) || {};
+        const titleData = body.titleData && typeof body.titleData === 'object'
+          ? { ...body.titleData, type: vType, imdbId: vImdbId }
+          : await getTitleCore(vType, vImdbId);
+
+        const signals = buildDeterministicVibeSignals(titleData);
+        const hasReviews = Array.isArray(titleData?.reviews?.items) && titleData.reviews.items.length > 0;
+        const cacheKey = `${vType}:${vImdbId}:${hasReviews ? 'e' : 'c'}`;
+        const cached = VIBE_CHECK_CACHE.get(cacheKey);
+        if (cached && cached.expiresAt > Date.now()) {
+          return jsonResponse({ ...cached.payload, signals, cached: true }, 200, cors);
+        }
+
+        const apiKey = String(env?.GEMINI_API_KEY || '').trim();
+        if (!apiKey) {
+          return jsonResponse({ signals, dials: null, source: 'deterministic-only', model: null, warning: 'Decisions API key not configured.' }, 200, cors);
+        }
+
+        try {
+          const inputText = buildVibeCheckInput(titleData);
+          const { answers, usage, model: usedModel } = await callGeminiDecisions(env, inputText, buildVibeCheckQuestions());
+          const dials = summarizeVibeDials(answers);
+          const payload = {
+            signals,
+            dials,
+            source: dials ? 'decisions' : 'deterministic-only',
+            model: usedModel,
+            usage
+          };
+          if (dials) {
+            VIBE_CHECK_CACHE.set(cacheKey, { payload, expiresAt: Date.now() + VIBE_CHECK_TTL_MS });
+            if (VIBE_CHECK_CACHE.size > 200) {
+              const firstKey = VIBE_CHECK_CACHE.keys().next().value;
+              VIBE_CHECK_CACHE.delete(firstKey);
+            }
+          }
+          return jsonResponse(payload, 200, cors);
+        } catch (err) {
+          return jsonResponse({
+            signals,
+            dials: null,
+            source: 'deterministic-only',
+            model: null,
+            warning: redactSecrets(err?.message || 'Decisions API unavailable', env)
+          }, 200, cors);
+        }
       }
 
       // --- Watchlist (GitHub DB) ---
