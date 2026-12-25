@@ -1,7 +1,15 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-25T02:21:04.967Z",
+  "updatedAt": "2026-12-25T14:39:43.561Z",
   "items": [
+    {
+      "imdbId": "tt13918446",
+      "type": "series",
+      "title": "Harry Potter",
+      "year": "2026",
+      "poster": "https://images.metahub.space/poster/small/tt13918446/img",
+      "viewedAt": "2026-12-25T14:39:43.561Z"
+    },
     {
       "imdbId": "tt1856101",
       "type": "movie",
@@ -153,14 +161,6 @@
       "year": "2018",
       "poster": "https://images.metahub.space/poster/small/tt6898970/img",
       "viewedAt": "2026-12-15T09:23:26.215Z"
-    },
-    {
-      "imdbId": "tt21375036",
-      "type": "series",
-      "title": "The Regime",
-      "year": "2024",
-      "poster": "https://images.metahub.space/poster/small/tt21375036/img",
-      "viewedAt": "2026-12-15T09:20:31.443Z"
     }
   ]
 }
