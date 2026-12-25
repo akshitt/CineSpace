@@ -1,7 +1,15 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-25T14:39:43.561Z",
+  "updatedAt": "2026-12-25T15:25:22.684Z",
   "items": [
+    {
+      "imdbId": "tt0110912",
+      "type": "movie",
+      "title": "Pulp Fiction",
+      "year": "1994",
+      "poster": "https://images.metahub.space/poster/small/tt0110912/img",
+      "viewedAt": "2026-12-25T15:25:22.684Z"
+    },
     {
       "imdbId": "tt13918446",
       "type": "series",
@@ -153,14 +161,6 @@
       "year": "2022",
       "poster": "https://images.metahub.space/poster/small/tt19788500/img",
       "viewedAt": "2026-12-15T09:30:03.946Z"
-    },
-    {
-      "imdbId": "tt6898970",
-      "type": "series",
-      "title": "Tidelands",
-      "year": "2018",
-      "poster": "https://images.metahub.space/poster/small/tt6898970/img",
-      "viewedAt": "2026-12-15T09:23:26.215Z"
     }
   ]
 }
