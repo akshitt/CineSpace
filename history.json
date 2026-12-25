@@ -1,7 +1,15 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-25T15:25:22.684Z",
+  "updatedAt": "2026-12-25T15:25:44.306Z",
   "items": [
+    {
+      "imdbId": "tt13918446",
+      "type": "series",
+      "title": "Harry Potter",
+      "year": "2026",
+      "poster": "https://images.metahub.space/poster/small/tt13918446/img",
+      "viewedAt": "2026-12-25T15:25:44.306Z"
+    },
     {
       "imdbId": "tt0110912",
       "type": "movie",
@@ -9,14 +17,6 @@
       "year": "1994",
       "poster": "https://images.metahub.space/poster/small/tt0110912/img",
       "viewedAt": "2026-12-25T15:25:22.684Z"
-    },
-    {
-      "imdbId": "tt13918446",
-      "type": "series",
-      "title": "Harry Potter",
-      "year": "2026",
-      "poster": "https://images.metahub.space/poster/small/tt13918446/img",
-      "viewedAt": "2026-12-25T14:39:43.561Z"
     },
     {
       "imdbId": "tt1856101",
