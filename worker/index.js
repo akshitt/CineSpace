@@ -27,7 +27,7 @@ const AVAILABLE_MODELS = [
 ];
 
 const DEFAULT_MODEL = 'gemini-helium';
-const DEFAULT_DECISION_MODEL = 'gemini-decision-1';
+const DEFAULT_DECISION_MODEL = 'gemini-decision-2';
 const DECISION_CONFIDENCE_THRESHOLD = 0.0;
 const WATCHLIST_FILE = 'watchlist.json';
 const HISTORY_FILE = 'history.json';
@@ -984,7 +984,7 @@ function summarizeVibeDials(answers) {
   for (const meta of Object.values(VIBE_DIAL_META)) {
     const raw = Number(answers[meta.key]?.score);
     if (!Number.isFinite(raw)) continue;
-    // gemini-decision-1 returns expected level index on 0..4 for a 5-level criteria array → shift to 1..5
+    // gemini-decision-2 returns expected level index on 0..4 for a 5-level criteria array → shift to 1..5
     const oneToFive = Math.max(1, Math.min(5, raw + 1));
     const entry = {
       ...meta,
