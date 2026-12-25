@@ -1,7 +1,403 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-25T02:22:00.569Z",
+  "updatedAt": "2026-12-25T05:00:13.750Z",
   "items": [
+    {
+      "id": "fa_1798174812974_82b7e3",
+      "createdAt": "2026-12-25T05:00:12.974Z",
+      "imdbId": null,
+      "title": "Primetime",
+      "year": "2026",
+      "type": "movie",
+      "thumbnail": "data:image/jpeg;base64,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",
+      "visual": {
+        "model": "gemini-helium",
+        "detectedTitle": "Unknown",
+        "detectedYear": "Unknown",
+        "detectedType": "movie",
+        "confidence": "low",
+        "sceneSummary": "A man in a brown trench coat and a woman in black stand beneath harsh fluorescent office lights, looking tense in a narrow hallway.",
+        "colors": [
+          {
+            "name": "Olive Green",
+            "hex": "#6E7541",
+            "percentage": 30,
+            "role": "background ceiling and walls"
+          },
+          {
+            "name": "Deep Shadow",
+            "hex": "#0D110A",
+            "percentage": 22,
+            "role": "clothing and dark corners"
+          },
+          {
+            "name": "Warm Trench",
+            "hex": "#6B502C",
+            "percentage": 18,
+            "role": "man's coat"
+          },
+          {
+            "name": "Fluorescent White",
+            "hex": "#D8E6D5",
+            "percentage": 14,
+            "role": "overhead lights"
+          },
+          {
+            "name": "Warm Skin",
+            "hex": "#C98C5B",
+            "percentage": 10,
+            "role": "subjects' faces"
+          },
+          {
+            "name": "Deep Crimson",
+            "hex": "#6E1B16",
+            "percentage": 6,
+            "role": "man's tie accent"
+          }
+        ],
+        "colorHarmony": {
+          "type": "Monochromatic",
+          "explanation": "Sickly greenish-yellow overheads contrast against warm skin tones and the brown trench coat."
+        },
+        "composition": {
+          "style": "Rule of Thirds",
+          "techniques": [
+            "Leading lines",
+            "Two-shot framing",
+            "Low horizon",
+            "Asymmetric balance"
+          ],
+          "framing": "Tight two-shot positioned beneath converging fluorescent ceiling grid lines.",
+          "aspectRatioEstimate": "2.00:1 Univisium",
+          "depthLayers": [
+            "Two subjects",
+            "Elevator hallway",
+            "Silhouetted figure"
+          ],
+          "focalPoint": {
+            "x": 61,
+            "y": 38,
+            "description": "Man's face and watchful expression"
+          },
+          "note": "Overhead grid lines pull the eye downward toward the tense pair."
+        },
+        "lighting": {
+          "style": "Fluorescent Practical",
+          "mood": "Paranoid Tension",
+          "keyDirection": "Top / overhead",
+          "contrastRatio": "Balanced (4:1)",
+          "colorTemperature": "Greenish 4200K + Cool 5600K",
+          "quality": "Soft diffused",
+          "practicalSources": [
+            "Fluorescent tubes",
+            "Backlit window"
+          ],
+          "note": "Overhead practical fixtures cast unflattering shadows across the subjects' eyes."
+        },
+        "lensSpecs": {
+          "focalLengthEstimate": "16–20mm Ultra-Wide",
+          "apertureEstimate": "f/2.0–2.8",
+          "depthOfField": "Shallow",
+          "shotScale": "Two-Shot",
+          "cameraAngle": "Low Angle",
+          "cameraMovementCues": "Slightly handheld",
+          "filmLookEstimate": "Gritty 35mm film",
+          "note": "Noticeable wide-angle distortion exaggerates the receding ceiling tiles and hallway."
+        },
+        "triage": {
+          "isFilmFrame": {
+            "yes": true,
+            "probability": 0.695,
+            "confidence": 0.695
+          },
+          "isSpoilerRisk": {
+            "yes": false,
+            "probability": 0.38,
+            "confidence": 0.62
+          },
+          "visualComplexity": {
+            "score": 2.41,
+            "confidence": 0.37
+          },
+          "emotionalIntensity": {
+            "score": 2.21,
+            "confidence": 0.445
+          },
+          "recommendedThinking": "low",
+          "choices": {
+            "detected_type": {
+              "key": "movie",
+              "label": "movie",
+              "probability": 0.692,
+              "confidence": 0.692
+            },
+            "shot_scale": {
+              "key": "two_shot",
+              "label": "Two-Shot",
+              "probability": 0.476,
+              "confidence": 0.476
+            },
+            "key_direction": {
+              "key": "overhead_top",
+              "label": "Top / overhead",
+              "probability": 0.236,
+              "confidence": 0.236
+            },
+            "contrast_ratio": {
+              "key": "medium_4_1",
+              "label": "Balanced (4:1)",
+              "probability": 0.245,
+              "confidence": 0.245
+            },
+            "focal_length": {
+              "key": "ultra_wide",
+              "label": "16–20mm Ultra-Wide",
+              "probability": 0.257,
+              "confidence": 0.257
+            },
+            "aperture": {
+              "key": "fast_mid",
+              "label": "f/2.0–2.8",
+              "probability": 0.203,
+              "confidence": 0.203
+            },
+            "camera_angle": {
+              "key": "low_angle",
+              "label": "Low Angle",
+              "probability": 0.454,
+              "confidence": 0.454
+            },
+            "lighting_style": {
+              "key": "fluorescent_practical",
+              "label": "Fluorescent Practical",
+              "probability": 0.922,
+              "confidence": 0.922
+            },
+            "lighting_mood": {
+              "key": "paranoid_thriller",
+              "label": "Paranoid Tension",
+              "probability": 0.214,
+              "confidence": 0.214
+            },
+            "lighting_quality": {
+              "key": "soft_diffused",
+              "label": "Soft diffused",
+              "probability": 0.209,
+              "confidence": 0.209
+            },
+            "color_harmony": {
+              "key": "monochromatic",
+              "label": "Monochromatic",
+              "probability": 0.212,
+              "confidence": 0.212
+            },
+            "composition_style": {
+              "key": "rule_of_thirds",
+              "label": "Rule of Thirds",
+              "probability": 0.128,
+              "confidence": 0.128
+            },
+            "depth_of_field": {
+              "key": "shallow",
+              "label": "Shallow",
+              "probability": 0.257,
+              "confidence": 0.257
+            },
+            "aspect_ratio": {
+              "key": "univisium_200",
+              "label": "2.00:1 Univisium",
+              "probability": 0.289,
+              "confidence": 0.289
+            },
+            "recommended_thinking": {
+              "key": "low",
+              "label": "low",
+              "probability": 0.471,
+              "confidence": 0.471
+            }
+          }
+        }
+      },
+      "narrative": {
+        "model": "gemini-helium",
+        "unverified": false,
+        "identifiedTitle": "Primetime",
+        "identifiedYear": "2026",
+        "identifiedType": "movie",
+        "episodeOrTimestamp": "Mid-film NBC office corridor scene",
+        "sceneContext": "Chris Hansen (Robert Pattinson) stands in a narrow, fluorescent-lit corridor alongside a key member of the Dateline NBC production team (Merritt Wever). As To Catch a Predator escalates into a massive ratings phenomenon, tensions rise behind the scenes over the ethics and risks of their sting operations.",
+        "spoilerText": "The production's push for bigger television drama eventually leads to a botched 2006 sting operation in Murphy, Texas, culminating in the suicide of assistant district attorney Bill Conradt.",
+        "narrativeSignificance": "The stark, claustrophobic hallway underscores the uneasy alliance between sensationalist television ambition and vigilante justice.",
+        "plainEnglishTakeaway": "This frame captures the growing pressure and moral unease behind the scenes of To Catch a Predator as fame begins to outpace journalism.",
+        "pacingLabel": "Simmering corporate tension",
+        "emotionalTone": "Anxious and clinical",
+        "currentFramePositionPct": 45,
+        "characters": [
+          {
+            "name": "Chris Hansen",
+            "actor": "Robert Pattinson",
+            "roleInScene": "Dateline NBC host leading the sting segments",
+            "arcNote": "Evolves from an ambitious journalist into a self-styled crusader consumed by ratings.",
+            "isSpoiler": false
+          },
+          {
+            "name": "Dateline Producer",
+            "actor": "Merritt Wever",
+            "roleInScene": "Colleague navigating the show's escalation with Hansen",
+            "arcNote": "Balances network demands against the growing volatility of the operations.",
+            "isSpoiler": false
+          },
+          {
+            "name": "Xavier Von Erck",
+            "actor": "Matthew Maher",
+            "roleInScene": "Leader of the vigilante group Perverted-Justice (not pictured)",
+            "arcNote": "Supplies the online chatroom traps that fuel Hansen's show.",
+            "isSpoiler": false
+          },
+          {
+            "name": "Del",
+            "actor": "Phoebe Bridgers",
+            "roleInScene": "Adult decoy actor (not pictured)",
+            "arcNote": "Lures suspects into camera-rigged houses for televised confrontations.",
+            "isSpoiler": false
+          },
+          {
+            "name": "Mary Hansen",
+            "actor": "Anna Faris",
+            "roleInScene": "Chris Hansen's wife (not pictured)",
+            "arcNote": "Reflects the personal cost of Hansen's obsession with the show.",
+            "isSpoiler": false
+          },
+          {
+            "name": "Stone Phillips",
+            "actor": "Bill Heck",
+            "roleInScene": "NBC anchor (not pictured)",
+            "arcNote": "Represents the broader network news machine behind Dateline.",
+            "isSpoiler": false
+          }
+        ],
+        "storyBeats": [
+          {
+            "label": "The Formula",
+            "positionPct": 10,
+            "tension": 35,
+            "description": "Hansen and Perverted-Justice set up their first hidden-camera sting operation, turning online chatrooms into primetime television.",
+            "isCurrentFrame": false,
+            "isSpoiler": false
+          },
+          {
+            "label": "Ratings Surge",
+            "positionPct": 28,
+            "tension": 50,
+            "description": "To Catch a Predator becomes a cultural phenomenon, elevating Hansen's profile and emboldening the network.",
+            "isCurrentFrame": false,
+            "isSpoiler": false
+          },
+          {
+            "label": "Behind Closed Doors",
+            "positionPct": 45,
+            "tension": 65,
+            "description": "Inside the sterile NBC hallways, Hansen and his producer confront mounting pressure as operations grow larger and riskier.",
+            "isCurrentFrame": true,
+            "isSpoiler": false
+          },
+          {
+            "label": "Escalation in Texas",
+            "positionPct": 68,
+            "tension": 85,
+            "description": "The team travels to Murphy, Texas, targeting assistant district attorney Bill Conradt alongside heavily armed police.",
+            "isCurrentFrame": false,
+            "isSpoiler": true
+          },
+          {
+            "label": "The Tragedy",
+            "positionPct": 82,
+            "tension": 98,
+            "description": "The televised raid spirals out of control when Conradt takes his own life as officers move in.",
+            "isCurrentFrame": false,
+            "isSpoiler": true
+          },
+          {
+            "label": "Aftermath",
+            "positionPct": 95,
+            "tension": 60,
+            "description": "In the fallout, the film leaves viewers with the haunting question of what entertainment masquerading as justice truly costs.",
+            "isCurrentFrame": false,
+            "isSpoiler": true
+          }
+        ],
+        "tensionCurve": [
+          {
+            "positionPct": 0,
+            "tension": 20,
+            "phase": "Setup",
+            "label": "Chatroom bait"
+          },
+          {
+            "positionPct": 10,
+            "tension": 35,
+            "phase": "Setup",
+            "label": "First sting"
+          },
+          {
+            "positionPct": 20,
+            "tension": 42,
+            "phase": "Rising",
+            "label": "Broadcast buzz"
+          },
+          {
+            "positionPct": 30,
+            "tension": 52,
+            "phase": "Rising",
+            "label": "Ratings boom"
+          },
+          {
+            "positionPct": 45,
+            "tension": 65,
+            "phase": "Midpoint",
+            "label": "Hallway tension"
+          },
+          {
+            "positionPct": 55,
+            "tension": 70,
+            "phase": "Escalation",
+            "label": "Network push"
+          },
+          {
+            "positionPct": 65,
+            "tension": 82,
+            "phase": "Escalation",
+            "label": "Murphy, Texas"
+          },
+          {
+            "positionPct": 75,
+            "tension": 90,
+            "phase": "Climax",
+            "label": "Police standoff"
+          },
+          {
+            "positionPct": 82,
+            "tension": 98,
+            "phase": "Climax",
+            "label": "Botched raid"
+          },
+          {
+            "positionPct": 90,
+            "tension": 75,
+            "phase": "Falling",
+            "label": "Fallout"
+          },
+          {
+            "positionPct": 100,
+            "tension": 55,
+            "phase": "Resolution",
+            "label": "Moral reckoning"
+          }
+        ],
+        "citations": [],
+        "searchQueries": []
+      }
+    },
     {
       "id": "fa_1798131239135_d5c34b",
       "createdAt": "2026-12-24T16:53:59.135Z",
