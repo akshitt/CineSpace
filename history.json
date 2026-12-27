@@ -1,7 +1,15 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-27T09:53:22.985Z",
+  "updatedAt": "2026-12-27T10:02:27.913Z",
   "items": [
+    {
+      "imdbId": "tt2235759",
+      "type": "series",
+      "title": "The Great",
+      "year": "2020",
+      "poster": "https://images.metahub.space/poster/small/tt2235759/img",
+      "viewedAt": "2026-12-27T10:02:27.913Z"
+    },
     {
       "imdbId": "tt14690344",
       "type": "series",
@@ -153,14 +161,6 @@
       "year": "2023",
       "poster": "https://images.metahub.space/poster/small/tt15398776/img",
       "viewedAt": "2026-12-16T14:32:38.019Z"
-    },
-    {
-      "imdbId": "tt10413648",
-      "type": "series",
-      "title": "Dead Still",
-      "year": "2020",
-      "poster": "https://images.metahub.space/poster/small/tt10413648/img",
-      "viewedAt": "2026-12-16T14:22:08.571Z"
     }
   ]
 }
