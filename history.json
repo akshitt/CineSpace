@@ -1,7 +1,15 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-27T11:09:53.275Z",
+  "updatedAt": "2026-12-27T11:10:18.831Z",
   "items": [
+    {
+      "imdbId": "tt7768192",
+      "type": "series",
+      "title": "Dublin Murders",
+      "year": "2019",
+      "poster": "https://images.metahub.space/poster/small/tt7768192/img",
+      "viewedAt": "2026-12-27T11:10:18.831Z"
+    },
     {
       "imdbId": "tt14690344",
       "type": "series",
@@ -33,14 +41,6 @@
       "year": "2020",
       "poster": "https://images.metahub.space/poster/small/tt2235759/img",
       "viewedAt": "2026-12-27T10:02:27.913Z"
-    },
-    {
-      "imdbId": "tt7768192",
-      "type": "series",
-      "title": "Dublin Murders",
-      "year": "2019",
-      "poster": "https://images.metahub.space/poster/small/tt7768192/img",
-      "viewedAt": "2026-12-27T09:47:02.318Z"
     },
     {
       "imdbId": "tt36458982",
