@@ -1,7 +1,15 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-26T04:41:52.924Z",
+  "updatedAt": "2026-12-27T04:00:02.249Z",
   "items": [
+    {
+      "imdbId": "tt8174510",
+      "type": "series",
+      "title": "The Red King",
+      "year": "2024",
+      "poster": "https://images.metahub.space/poster/small/tt8174510/img",
+      "viewedAt": "2026-12-27T04:00:02.249Z"
+    },
     {
       "imdbId": "tt11691774",
       "type": "series",
@@ -153,14 +161,6 @@
       "year": "2023",
       "poster": "https://images.metahub.space/poster/small/tt14759574/img",
       "viewedAt": "2026-12-15T09:33:11.521Z"
-    },
-    {
-      "imdbId": "tt19788500",
-      "type": "series",
-      "title": "Red Rose",
-      "year": "2022",
-      "poster": "https://images.metahub.space/poster/small/tt19788500/img",
-      "viewedAt": "2026-12-15T09:30:03.946Z"
     }
   ]
 }
