@@ -996,7 +996,14 @@
     award: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="9" r="5"/><path d="M8.5 13.5 7 21l5-2.8L17 21l-1.5-7.5"/></svg>',
     globe: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>',
     star: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>',
-    spark: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M18 6l-2.5 2.5M8.5 15.5 6 18"/></svg>'
+    spark: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M18 6l-2.5 2.5M8.5 15.5 6 18"/></svg>',
+    moon: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>',
+    headphones: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 14v-2a9 9 0 0 1 18 0v2"/><rect x="3" y="13" width="4" height="7" rx="1.5"/><rect x="17" y="13" width="4" height="7" rx="1.5"/></svg>',
+    sofa: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11V8a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v3"/><path d="M2 13a2 2 0 0 1 4 0v2h12v-2a2 2 0 1 1 4 0v5H2z"/><path d="M5 18v2M19 18v2"/></svg>',
+    users: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
+    eye: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>',
+    cloud: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.5 19H7a4 4 0 0 1-.4-7.98A5.5 5.5 0 0 1 17 9.5a3.5 3.5 0 0 1 .5 6.96"/><path d="M8 21l1-2M12 21l1-2M16 21l1-2"/></svg>',
+    screen: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>'
   };
 
   function badgeIconFor(label = '') {
@@ -1045,28 +1052,64 @@
     `;
   }
 
-  function renderPillMetersHtml(title, items = []) {
+  function renderCockpitDialsHtml(title, items = []) {
+    if (!items.length) return '';
+    const cx = 110, cy = 90, r = 68;
+    const polar = (degFromTop, radius) => {
+      const rad = ((degFromTop - 90) * Math.PI) / 180;
+      return [cx + Math.cos(rad) * radius, cy + Math.sin(rad) * radius];
+    };
+    const arcPath = (startDeg, endDeg, radius) => {
+      const [x1, y1] = polar(startDeg, radius);
+      const [x2, y2] = polar(endDeg, radius);
+      const sweepFlag = endDeg >= startDeg ? 1 : 0;
+      const largeArc = Math.abs(endDeg - startDeg) > 180 ? 1 : 0;
+      return `M ${x1.toFixed(2)} ${y1.toFixed(2)} A ${radius} ${radius} 0 ${largeArc} ${sweepFlag} ${x2.toFixed(2)} ${y2.toFixed(2)}`;
+    };
+    const tickAngles = [-75, -37.5, 0, 37.5, 75];
+    const trackD = arcPath(-75, 75, r);
+
     return `
-      <div class="vc-group vc-meters-col">
+      <div class="vc-group vc-dials-col">
         <div class="vc-group-title">${escapeHtml(title)}</div>
-        <div class="vc-meters-list">
+        <div class="vc-dials-stack">
           ${items.map((d) => {
-            const level = Math.max(1, Math.min(5, Math.round(Number(d.score) || 3)));
-            const domLeft = d.score < 2.6;
-            const domRight = d.score > 3.4;
-            const pills = Array.from({ length: 5 }, (_, idx) => {
-              const filled = idx < level;
-              return `<span class="vc-seg ${filled ? 'is-on' : ''}"></span>`;
+            const score = Math.max(1, Math.min(5, Number(d.score) || 3));
+            const tilt = Math.max(-1, Math.min(1, Number.isFinite(Number(d.tilt)) ? Number(d.tilt) : (score - 3) / 2));
+            const deg = tilt * 72;
+            const domLeft = score < 2.6;
+            const domRight = score > 3.4;
+            const activeLabel = domLeft ? d.left : (domRight ? d.right : 'Balanced');
+            const sweepD = Math.abs(deg) >= 2 ? arcPath(0, deg, r) : '';
+            const ticksHtml = tickAngles.map((a) => {
+              const isMid = a === 0;
+              const inner = isMid ? r - 11 : r - 7;
+              const outer = isMid ? r + 5 : r + 2;
+              const [x1, y1] = polar(a, inner);
+              const [x2, y2] = polar(a, outer);
+              return `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" class="${isMid ? 'vc-gauge-tick-mid' : 'vc-gauge-tick'}" />`;
             }).join('');
+
             return `
-              <div class="vc-meter" title="${escapeHtml(d.label)}: ${d.score} / 5">
-                <div class="vc-meter-head">
-                  <span class="vc-meter-name">${escapeHtml(d.label)}</span>
-                  <span class="vc-meter-score">${Number(d.score).toFixed(1)}</span>
+              <div class="vc-dial-card" title="${escapeHtml(d.label)}: ${score.toFixed(1)} / 5 (${escapeHtml(activeLabel)})">
+                <div class="vc-dial-head">
+                  <span class="vc-dial-name">${escapeHtml(d.label)}</span>
+                  <span class="vc-dial-tendency ${domLeft || domRight ? 'is-active' : ''}">${escapeHtml(activeLabel)}</span>
                 </div>
-                <div class="vc-segs">${pills}</div>
-                <div class="vc-meter-poles">
+                <div class="vc-gauge-wrap">
+                  <svg viewBox="0 0 220 104" class="vc-gauge-svg" role="img" aria-label="${escapeHtml(d.label)} dial leaning toward ${escapeHtml(activeLabel)}">
+                    <path d="${trackD}" class="vc-gauge-track" />
+                    ${ticksHtml}
+                    ${sweepD ? `<path d="${sweepD}" class="vc-gauge-sweep" />` : ''}
+                    <g transform="rotate(${deg.toFixed(1)} ${cx} ${cy})" class="vc-gauge-needle-group">
+                      <polygon points="${cx - 3.2},${cy + 2} ${cx + 3.2},${cy + 2} ${cx},${cy - (r - 10)}" class="vc-gauge-needle" />
+                    </g>
+                    <circle cx="${cx}" cy="${cy}" r="5.5" class="vc-gauge-pivot" />
+                  </svg>
+                </div>
+                <div class="vc-dial-poles">
                   <span class="${domLeft ? 'is-dom' : ''}">${escapeHtml(d.left)}</span>
+                  <span class="vc-dial-score">${score.toFixed(1)}</span>
                   <span class="${domRight ? 'is-dom' : ''}">${escapeHtml(d.right)}</span>
                 </div>
               </div>
@@ -1077,80 +1120,65 @@
     `;
   }
 
-  function renderTasteRadarHtml(title, items = []) {
-    if (!items.length) return '';
-    // Map up to 4 axes to Top, Right, Bottom, Left on a clean SVG diamond radar
-    const ordered = ['realism', 'storyMode', 'expression', 'chaos']
-      .map((k) => items.find((i) => i.key === k))
-      .filter(Boolean);
-    const axes = ordered.length === 4 ? ordered : items.slice(0, 4);
-    const cx = 180, cy = 128, R = 74;
-    const angles = [-Math.PI / 2, 0, Math.PI / 2, Math.PI];
-
-    const pt = (ang, r) => [cx + Math.cos(ang) * r, cy + Math.sin(ang) * r];
-    const ringPoly = (frac) => angles.map((a) => pt(a, R * frac).map((n) => n.toFixed(1)).join(',')).join(' ');
-    const dataPts = axes.map((ax, i) => {
-      const frac = 0.18 + ((Math.max(1, Math.min(5, Number(ax.score) || 3)) - 1) / 4) * 0.82;
-      return pt(angles[i], R * frac);
-    });
-    const dataPoly = dataPts.map((p) => p.map((n) => n.toFixed(1)).join(',')).join(' ');
-
-    const labelsHtml = axes.map((ax, i) => {
-      const isRightPole = ax.score >= 3;
-      const activeText = isRightPole ? ax.right : ax.left;
-      const pos = [
-        { x: cx, y: 22, anchor: 'middle' },
-        { x: cx + R + 16, y: cy + 4, anchor: 'start' },
-        { x: cx, y: cy + R + 28, anchor: 'middle' },
-        { x: cx - R - 16, y: cy + 4, anchor: 'end' }
-      ][i];
-      return `
-        <text x="${pos.x}" y="${pos.y - 7}" text-anchor="${pos.anchor}" class="vc-radar-axis">${escapeHtml(ax.label.toUpperCase())}</text>
-        <text x="${pos.x}" y="${pos.y + 9}" text-anchor="${pos.anchor}" class="vc-radar-val">${escapeHtml(activeText)} · ${Number(ax.score).toFixed(1)}</text>
-      `;
-    }).join('');
-
-    const legendRows = axes.map((ax) => {
-      const domRight = ax.score > 3.2;
-      const domLeft = ax.score < 2.8;
-      return `
-        <div class="vc-radar-chip">
-          <span class="vc-rc-name">${escapeHtml(ax.label)}</span>
-          <span class="vc-rc-poles"><em class="${domLeft ? 'is-dom' : ''}">${escapeHtml(ax.left)}</em> ↔ <em class="${domRight ? 'is-dom' : ''}">${escapeHtml(ax.right)}</em></span>
-        </div>
-      `;
-    }).join('');
+  function renderTastingNotesHtml(title, tasting) {
+    if (!tasting || (!tasting.palette?.length && !tasting.finish && !tasting.bestServed)) return '';
+    const palette = Array.isArray(tasting.palette) ? tasting.palette.slice(0, 3) : [];
+    const tierClass = ['is-primary', 'is-mid', 'is-under'];
+    const servedIcon = tasting.bestServed?.icon && VC_ICON[tasting.bestServed.icon]
+      ? VC_ICON[tasting.bestServed.icon]
+      : VC_ICON.spark;
 
     return `
-      <div class="vc-group vc-radar-col">
+      <div class="vc-group vc-tasting-col">
         <div class="vc-group-title">${escapeHtml(title)}</div>
-        <div class="vc-radar-wrap">
-          <svg viewBox="0 0 360 256" class="vc-radar-svg" role="img" aria-label="Cinema Taste diamond radar chart">
-            <polygon points="${ringPoly(1)}" class="vc-radar-ring" />
-            <polygon points="${ringPoly(0.66)}" class="vc-radar-ring vc-radar-ring-inner" />
-            <polygon points="${ringPoly(0.33)}" class="vc-radar-ring vc-radar-ring-inner" />
-            ${angles.map((a) => {
-              const [x2, y2] = pt(a, R);
-              return `<line x1="${cx}" y1="${cy}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" class="vc-radar-spoke" />`;
-            }).join('')}
-            <polygon points="${dataPoly}" class="vc-radar-shape" />
-            ${dataPts.map(([x, y]) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4.5" class="vc-radar-dot" />`).join('')}
-            ${labelsHtml}
-          </svg>
+        <div class="vc-tasting-card">
+          ${palette.length ? `
+            <div class="vc-tasting-block">
+              <div class="vc-tasting-kicker">Palette</div>
+              <div class="vc-palette-list">
+                ${palette.map((note, idx) => `
+                  <div class="vc-note-pill ${tierClass[idx] || 'is-under'}" title="${escapeHtml(note.tier || '')}: ${escapeHtml(note.label || '')}">
+                    <span class="vc-note-label">${escapeHtml(note.label || '')}</span>
+                    <span class="vc-note-tier">${escapeHtml(note.tier || '')}</span>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          ` : ''}
+          ${tasting.finish ? `
+            <div class="vc-tasting-block">
+              <div class="vc-tasting-kicker">Finish</div>
+              <div class="vc-finish-box">
+                <div class="vc-finish-label">${escapeHtml(tasting.finish.label || '')}</div>
+                ${tasting.finish.note ? `<div class="vc-finish-note">${escapeHtml(tasting.finish.note)}</div>` : ''}
+              </div>
+            </div>
+          ` : ''}
+          ${tasting.bestServed ? `
+            <div class="vc-tasting-block vc-served-block">
+              <div class="vc-tasting-kicker">Best Served</div>
+              <div class="vc-served-row">
+                <span class="vc-served-icon">${servedIcon}</span>
+                <span class="vc-served-text">${escapeHtml(tasting.bestServed.label || '')}</span>
+              </div>
+            </div>
+          ` : ''}
         </div>
-        <div class="vc-radar-legend">${legendRows}</div>
       </div>
     `;
   }
 
-  function renderVibeCheck(t, { signals = null, dials = null, loading = false, warning = '' } = {}) {
+  function renderVibeCheck(t, { signals = null, dials = null, tasting = null, loading = false, warning = '' } = {}) {
     const panel = $('vibecheck-panel');
     if (!panel) return;
     const sig = signals || computeLocalVibeSignals(t);
+    const watchDials = Array.isArray(dials?.watch) ? dials.watch : [];
+    const tastingNotes = tasting || dials?.tasting || null;
     const hasBadges = Boolean(sig?.criticVsCrowd || (sig?.pedigree && sig.pedigree.length));
-    const hasDials = Boolean(dials && ((dials.watch && dials.watch.length) || (dials.taste && dials.taste.length)));
+    const hasTasting = Boolean(tastingNotes && (tastingNotes.palette?.length || tastingNotes.finish || tastingNotes.bestServed));
+    const hasContent = Boolean(watchDials.length || hasTasting);
 
-    if (!hasBadges && !hasDials && !loading) {
+    if (!hasBadges && !hasContent && !loading) {
       panel.classList.add('hidden');
       return;
     }
@@ -1183,29 +1211,29 @@
     const subEl = $('vibecheck-sub');
     if (subEl) {
       subEl.textContent = loading
-        ? 'Scoring watch dials & cinema flavor…'
-        : (hasDials ? 'Spoiler-free watch profile & cinema flavor radar' : 'Spoiler-free consensus signals');
+        ? 'Scoring watch dials & tasting notes…'
+        : (hasContent ? 'Spoiler-free watch dials & cinema tasting notes' : 'Spoiler-free consensus signals');
     }
 
     const dialsEl = $('vibecheck-dials');
     if (!dialsEl) return;
     if (loading) {
-      const skel = (n) => Array.from({ length: n }, () => '<div class="vc-skeleton"></div>').join('');
+      const skel = (n) => Array.from({ length: n }, () => '<div class="vc-skeleton-dial"></div>').join('');
       dialsEl.innerHTML = `
-        <div class="vc-group"><div class="vc-group-title">Watch Dials</div><div class="vc-meters-list">${skel(5)}</div></div>
-        <div class="vc-group"><div class="vc-group-title">Cinema Taste</div><div class="vc-skeleton-radar"></div></div>
+        <div class="vc-group vc-dials-col"><div class="vc-group-title">Watch Dials</div><div class="vc-dials-stack">${skel(3)}</div></div>
+        <div class="vc-group vc-tasting-col"><div class="vc-group-title">Tasting Notes</div><div class="vc-skeleton-tasting"></div></div>
       `;
       return;
     }
-    if (hasDials) {
+    if (hasContent) {
       dialsEl.innerHTML =
-        renderPillMetersHtml('Watch Dials', dials.watch || []) +
-        renderTasteRadarHtml('Cinema Taste', dials.taste || []);
+        renderCockpitDialsHtml('Watch Dials', watchDials) +
+        renderTastingNotesHtml('Tasting Notes', tastingNotes);
       return;
     }
     dialsEl.innerHTML = warning
       ? `<p class="vc-note">${escapeHtml(warning)}</p>`
-      : `<p class="vc-note">Watch dials & Cinema Taste radar are temporarily unavailable for this title.</p>`;
+      : `<p class="vc-note">Watch dials &amp; Tasting Notes are temporarily unavailable for this title.</p>`;
   }
 
   async function fetchVibeCheck(t) {
@@ -1252,8 +1280,9 @@
       renderVibeCheck(state.currentTitle, {
         signals: data.signals || computeLocalVibeSignals(state.currentTitle),
         dials: data.dials || null,
+        tasting: data.tasting || data.dials?.tasting || null,
         loading: false,
-        warning: data.dials ? '' : ''
+        warning: ''
       });
     } catch (err) {
       if (err?.name === 'AbortError') return;
@@ -1261,6 +1290,7 @@
         renderVibeCheck(state.currentTitle, {
           signals: computeLocalVibeSignals(state.currentTitle),
           dials: null,
+          tasting: null,
           loading: false
         });
       }

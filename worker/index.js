@@ -762,15 +762,123 @@ const VIBE_CHECK_TTL_MS = 6 * 60 * 60 * 1000;
 
 const VIBE_DIAL_META = {
   pacing: { key: 'pacing', group: 'watch', left: 'Slow-burn', right: 'Relentless', label: 'Pacing' },
-  weight: { key: 'weight', group: 'watch', left: 'Breezy / Comfort', right: 'Emotionally Heavy', label: 'Weight' },
-  attention: { key: 'attention', group: 'watch', left: 'Second-screen OK', right: 'Eyes-on', label: 'Attention' },
-  endingPayoff: { key: 'endingPayoff', group: 'watch', left: 'Ambiguous / Arthouse', right: 'Satisfying / Cathartic', label: 'Ending Payoff' },
-  rewatchability: { key: 'rewatchability', group: 'watch', left: 'One-and-done', right: 'Rich on rewatch', label: 'Rewatchability' },
-  realism: { key: 'realism', group: 'taste', left: 'Realism', right: 'Heightened / Surreal', label: 'Reality' },
-  storyMode: { key: 'storyMode', group: 'taste', left: 'Plot-driven', right: 'Vibe / Character', label: 'Engine' },
-  expression: { key: 'expression', group: 'taste', left: 'Dialogue-heavy', right: 'Visual Storytelling', label: 'Language' },
-  chaos: { key: 'chaos', group: 'taste', left: 'Grounded', right: 'Wild / Unhinged', label: 'Temperature' }
+  weight: { key: 'weight', group: 'watch', left: 'Breezy', right: 'Heavy', label: 'Weight' },
+  endingPayoff: { key: 'endingPayoff', group: 'watch', left: 'Open / Ambiguous', right: 'Cathartic', label: 'Payoff' }
 };
+
+const VIBE_PALETTE_META = {
+  wicked: { label: 'Wicked', desc: 'Mischievous, sharp-edged, deliciously cruel or scheming.' },
+  glossy: { label: 'Glossy', desc: 'Polished, seductive, glamorous, high-sheen production.' },
+  cheeky: { label: 'Cheeky', desc: 'Irreverent, winking, playful attitude with bite.' },
+  witty: { label: 'Witty', desc: 'Razor-sharp banter, clever phrasing, verbal sparkle.' },
+  hypnotic: { label: 'Hypnotic', desc: 'Trance-like rhythm, mesmerizing sound and imagery.' },
+  melancholic: { label: 'Melancholic', desc: 'Quiet ache, longing, lingering wistful sadness.' },
+  bleak: { label: 'Bleak', desc: 'Stark, unforgiving, cold moral or emotional terrain.' },
+  tender: { label: 'Tender', desc: 'Gentle, vulnerable, deeply empathetic warmth.' },
+  paranoid: { label: 'Paranoid', desc: 'Claustrophobic dread, mistrust, everyone watching.' },
+  kinetic: { label: 'Kinetic', desc: 'Propulsive physical energy, rhythmic motion, electric momentum.' },
+  dreamy: { label: 'Dreamy', desc: 'Soft-focus, surreal drift, poetic emotional logic.' },
+  visceral: { label: 'Visceral', desc: 'Raw, tactile, gut-punch sensory immediacy.' },
+  cozy: { label: 'Cozy', desc: 'Warm, reassuring, inviting world you want to stay in.' },
+  bittersweet: { label: 'Bittersweet', desc: 'Joy and grief braided together in the same breath.' },
+  unhinged: { label: 'Unhinged', desc: 'Wild, chaotic, gloriously off-the-rails unpredictability.' },
+  cerebral: { label: 'Cerebral', desc: 'Layered ideas, puzzles, thematic density rewarding thought.' },
+  sultry: { label: 'Sultry', desc: 'Smoldering tension, romantic heat, moody allure.' },
+  nostalgic: { label: 'Nostalgic', desc: 'Memory-soaked atmosphere, tactile yearning for another era.' },
+  gritty: { label: 'Gritty', desc: 'Textured, street-level, rough-edged authenticity.' },
+  opulent: { label: 'Opulent', desc: 'Lavish scale, lush costumes, decadent visual feast.' },
+  eerie: { label: 'Eerie', desc: 'Uncanny quiet, creeping chill, something subtly off.' },
+  deadpan: { label: 'Deadpan', desc: 'Dry, straight-faced humor hiding razor irony.' },
+  epic: { label: 'Epic', desc: 'Sweeping myth, huge canvas, operatic stakes.' },
+  intimate: { label: 'Intimate', desc: 'Close-up human scale, hushed glances, raw proximity.' }
+};
+
+const VIBE_FINISH_META = {
+  addictive: { label: 'Addictive', note: 'Leaves you reaching for the next episode or scene.', desc: 'Compulsive hook that keeps pulling you back in.' },
+  haunting: { label: 'Haunting', note: 'Lingers quietly in the back of your mind for days.', desc: 'Ghostly emotional echo long after credits.' },
+  cathartic: { label: 'Cathartic', note: 'Clean emotional release as the credits roll.', desc: 'Deep, earned release or resolution.' },
+  unsettling: { label: 'Unsettling', note: "Leaves a subtle itch you can't quite shake.", desc: 'Lingering unease or moral discomfort.' },
+  warm: { label: 'Warm Glow', note: 'Gentle, comforting afterglow long after it ends.', desc: 'Affectionate, restorative warmth.' },
+  punchy: { label: 'Clean & Punchy', note: 'Sharp, satisfying snap without overstaying its welcome.', desc: 'Crisp, brisk, zero fat left on the bone.' },
+  bittersweet: { label: 'Bittersweet', note: 'Aches a little, smiles a little.', desc: 'Poignant mix of tenderness and loss.' },
+  mind_lingering: { label: 'Mind-Lingering', note: 'Sparks theories and late-night debriefs.', desc: 'Intellectual resonance that invites replay in your head.' },
+  exhilarating: { label: 'Exhilarating', note: 'High-voltage buzz well past the final frame.', desc: 'Adrenaline rush and pure kinetic thrill.' },
+  stark: { label: 'Stark', note: 'Heavy silence when the screen cuts to black.', desc: 'Sobering stillness and emotional weight.' }
+};
+
+const VIBE_SERVED_META = {
+  late_night_binge: { label: 'Late-night binge · Sharp mood', icon: 'moon', desc: 'Juicy, addictive, best after dark with momentum.' },
+  dark_room_headphones: { label: 'Dark room · Full volume', icon: 'headphones', desc: 'Atmospheric sound design, shadows, full immersion.' },
+  sunday_couch: { label: 'Sunday afternoon · Cozy couch', icon: 'sofa', desc: 'Relaxed, comforting, low-stress hangout watch.' },
+  date_night: { label: 'Date night · Easy debrief after', icon: 'spark', desc: 'Engaging, stylish, sparks fun conversation.' },
+  friends_watch: { label: 'With friends · Loud reactions', icon: 'users', desc: 'Wild turns, big laughs, crowd energy.' },
+  solo_focus: { label: 'Solo watch · Phone face-down', icon: 'eye', desc: 'Quiet attention, layered subtext, solitary absorption.' },
+  rainy_evening: { label: 'Rainy evening · Slow sip', icon: 'cloud', desc: 'Melancholic, unhurried, reflective mood.' },
+  weekend_event: { label: 'Weekend event · Big screen', icon: 'screen', desc: 'Epic scale, lush visuals, deserves the best screen.' }
+};
+
+const NARRATIVE_TRIAGE_LABELS = {
+  scene_pacing: {
+    still_meditative: 'Still / Meditative',
+    measured_build: 'Measured Build',
+    brisk_dialogue: 'Brisk / Propulsive',
+    tense_escalation: 'Tense Escalation',
+    relentless_climax: 'Relentless / Peak'
+  },
+  emotional_tone: {
+    calm_observational: 'Calm / Observational',
+    warm_tender: 'Warm / Tender',
+    wry_playful: 'Wry / Playful',
+    melancholic_wistful: 'Melancholic / Wistful',
+    uneasy_paranoid: 'Uneasy / Paranoid',
+    grief_heartbreak: 'Grief / Heavy',
+    volatile_conflict: 'Volatile / Confrontational',
+    awe_wonder: 'Awe / Wonder'
+  }
+};
+
+function buildNarrativeTriageQuestions() {
+  return {
+    scene_pacing: {
+      type: 'choice',
+      instructions: 'Classify the dramatic pacing of this depicted scene.',
+      criteria: makeCriteria(NARRATIVE_TRIAGE_LABELS.scene_pacing)
+    },
+    emotional_tone: {
+      type: 'choice',
+      instructions: 'Classify the dominant emotional tone conveyed in this scene.',
+      criteria: makeCriteria(NARRATIVE_TRIAGE_LABELS.emotional_tone)
+    },
+    is_spoiler_scene: {
+      type: 'noul',
+      instructions: 'Does this scene likely depict a major plot spoiler, twist reveal, character death, or climax?'
+    }
+  };
+}
+
+function summarizeNarrativeTriage(answers, model = null) {
+  if (!answers || typeof answers !== 'object') return null;
+  const pacing = pickTopChoice(answers.scene_pacing, NARRATIVE_TRIAGE_LABELS.scene_pacing);
+  const emotionalTone = pickTopChoice(answers.emotional_tone, NARRATIVE_TRIAGE_LABELS.emotional_tone);
+  const sp = Number(answers.is_spoiler_scene?.noul);
+  const isSpoilerScene = Number.isFinite(sp)
+    ? {
+        yes: sp >= 0.5,
+        probability: Number(sp.toFixed(3)),
+        confidence: Number(Number(answers.is_spoiler_scene?.confidence ?? Math.max(sp, 1 - sp)).toFixed(3))
+      }
+    : null;
+  if (!pacing && !emotionalTone && !isSpoilerScene) return null;
+  return { pacing, emotionalTone, isSpoilerScene, model: model || null };
+}
+
+function metaToCriteria(metaMap) {
+  const out = {};
+  for (const [k, v] of Object.entries(metaMap)) {
+    out[k] = `${v.label}: ${v.desc}`;
+  }
+  return out;
+}
 
 function parseNum(v) {
   if (v == null || v === '') return null;
@@ -897,17 +1005,6 @@ function buildVibeCheckQuestions() {
         'Bleak, intense, or devastating.'
       ]
     },
-    attention: {
-      type: 'score',
-      instructions: 'Rate viewer attention required from 1 (casual/second-screen OK) to 5 (eyes-on, dense details/subtitles/mystery).',
-      criteria: [
-        'Easy background or casual watch.',
-        'Light focus needed.',
-        'Worth putting the phone down.',
-        'Demands steady focus for clues or craft.',
-        'Fully locked-in, miss a scene and you miss it.'
-      ]
-    },
     endingPayoff: {
       type: 'score',
       instructions: 'Rate typical ending style from 1 (ambiguous, open-ended, arthouse) to 5 (neat, cathartic, crowd-pleasing payoff).',
@@ -919,60 +1016,20 @@ function buildVibeCheckQuestions() {
         'Big cathartic, triumphant, or neat payoff.'
       ]
     },
-    rewatchability: {
-      type: 'score',
-      instructions: 'Rate rewatchability from 1 (one-and-done experience) to 5 (rich layers, twists, or comfort worth rewatching).',
-      criteria: [
-        'Best experienced once.',
-        'Occasional revisit.',
-        'Solid second watch.',
-        'Reveals new details on rewatch.',
-        'Endlessly rewatchable classic or comfort.'
-      ]
+    palette_notes: {
+      type: 'choice',
+      instructions: 'Pick the dominant cinema flavor/tasting note that best defines this title.',
+      criteria: metaToCriteria(VIBE_PALETTE_META)
     },
-    realism: {
-      type: 'score',
-      instructions: 'Rate world style from 1 (grounded naturalism/realism) to 5 (heightened, stylized, surreal, or fantastical).',
-      criteria: [
-        'Raw, documentary-like realism.',
-        'Grounded with slight polish.',
-        'Balanced cinematic realism.',
-        'Noticeably stylized or elevated world.',
-        'Fully surreal, fantastical, or hyper-stylized.'
-      ]
+    finish_note: {
+      type: 'choice',
+      instructions: 'Pick the emotional aftertaste/finish this title leaves after credits roll.',
+      criteria: metaToCriteria(VIBE_FINISH_META)
     },
-    storyMode: {
-      type: 'score',
-      instructions: 'Rate storytelling engine from 1 (tightly plot-driven) to 5 (vibe, mood, and character-driven).',
-      criteria: [
-        'Pure plot mechanics and twists.',
-        'Plot-forward with character beats.',
-        'Equal plot and character.',
-        'Character-first, looser plot.',
-        'Hangout vibe, mood, and inner life.'
-      ]
-    },
-    expression: {
-      type: 'score',
-      instructions: 'Rate primary storytelling medium from 1 (dialogue-heavy, witty/talky) to 5 (visual storytelling, atmosphere, spectacle).',
-      criteria: [
-        'Very talky, driven by sharp dialogue.',
-        'Leans on conversation and monologue.',
-        'Balanced script and imagery.',
-        'Strong visual grammar and framing.',
-        'Driven by pure images, sound, and silence.'
-      ]
-    },
-    chaos: {
-      type: 'score',
-      instructions: 'Rate tonal energy from 1 (calm, restrained, grounded) to 5 (wild, eccentric, chaotic, or unhinged).',
-      criteria: [
-        'Composed, quiet, restrained.',
-        'Controlled classic tone.',
-        'Playful flashes or mild edge.',
-        'Bold, eccentric, unpredictable.',
-        'Feral, unhinged, maximalist chaos.'
-      ]
+    best_served: {
+      type: 'choice',
+      instructions: 'Pick the ideal viewing setting/context for this title.',
+      criteria: metaToCriteria(VIBE_SERVED_META)
     }
   };
 }
@@ -980,23 +1037,61 @@ function buildVibeCheckQuestions() {
 function summarizeVibeDials(answers) {
   if (!answers || typeof answers !== 'object') return null;
   const watch = [];
-  const taste = [];
   for (const meta of Object.values(VIBE_DIAL_META)) {
     const raw = Number(answers[meta.key]?.score);
     if (!Number.isFinite(raw)) continue;
     // gemini-decision-2 returns expected level index on 0..4 for a 5-level criteria array → shift to 1..5
     const oneToFive = Math.max(1, Math.min(5, raw + 1));
-    const entry = {
+    watch.push({
       ...meta,
       score: Number(oneToFive.toFixed(2)),
       pct: Math.round(((oneToFive - 1) / 4) * 100),
+      tilt: Number(((oneToFive - 3) / 2).toFixed(3)),
       confidence: Number(Number(answers[meta.key]?.confidence ?? 0).toFixed(2))
-    };
-    if (meta.group === 'watch') watch.push(entry);
-    else taste.push(entry);
+    });
   }
-  if (!watch.length && !taste.length) return null;
-  return { watch, taste };
+
+  const paletteProbs = answers.palette_notes?.probabilities;
+  const tierLabels = ['Primary', 'Mid-note', 'Undertone'];
+  const palette = paletteProbs && typeof paletteProbs === 'object'
+    ? Object.entries(paletteProbs)
+        .filter(([k, v]) => VIBE_PALETTE_META[k] && Number.isFinite(Number(v)))
+        .sort((a, b) => Number(b[1]) - Number(a[1]))
+        .slice(0, 3)
+        .map(([k, v], idx) => ({
+          key: k,
+          label: VIBE_PALETTE_META[k].label,
+          tier: tierLabels[idx] || 'Undertone',
+          probability: Number(Number(v).toFixed(3))
+        }))
+    : [];
+
+  const finishPick = pickTopChoice(answers.finish_note, Object.fromEntries(Object.entries(VIBE_FINISH_META).map(([k, v]) => [k, v.label])));
+  const finish = finishPick && VIBE_FINISH_META[finishPick.key]
+    ? {
+        key: finishPick.key,
+        label: VIBE_FINISH_META[finishPick.key].label,
+        note: VIBE_FINISH_META[finishPick.key].note,
+        probability: finishPick.probability
+      }
+    : null;
+
+  const servedPick = pickTopChoice(answers.best_served, Object.fromEntries(Object.entries(VIBE_SERVED_META).map(([k, v]) => [k, v.label])));
+  const bestServed = servedPick && VIBE_SERVED_META[servedPick.key]
+    ? {
+        key: servedPick.key,
+        label: VIBE_SERVED_META[servedPick.key].label,
+        icon: VIBE_SERVED_META[servedPick.key].icon,
+        probability: servedPick.probability
+      }
+    : null;
+
+  const tasting = (palette.length || finish || bestServed)
+    ? { palette, finish, bestServed }
+    : null;
+
+  if (!watch.length && !tasting) return null;
+  return { watch, tasting };
 }
 
 function buildVibeCheckInput(t = {}) {
@@ -1194,7 +1289,7 @@ export default {
 
         const signals = buildDeterministicVibeSignals(titleData);
         const hasReviews = Array.isArray(titleData?.reviews?.items) && titleData.reviews.items.length > 0;
-        const cacheKey = `${vType}:${vImdbId}:${hasReviews ? 'e' : 'c'}`;
+        const cacheKey = `v2:${vType}:${vImdbId}:${hasReviews ? 'e' : 'c'}`;
         const cached = VIBE_CHECK_CACHE.get(cacheKey);
         if (cached && cached.expiresAt > Date.now()) {
           return jsonResponse({ ...cached.payload, signals, cached: true }, 200, cors);
@@ -1202,21 +1297,22 @@ export default {
 
         const apiKey = String(env?.GEMINI_API_KEY || '').trim();
         if (!apiKey) {
-          return jsonResponse({ signals, dials: null, source: 'deterministic-only', model: null, warning: 'Decisions API key not configured.' }, 200, cors);
+          return jsonResponse({ signals, dials: null, tasting: null, source: 'deterministic-only', model: null, warning: 'Decisions API key not configured.' }, 200, cors);
         }
 
         try {
           const inputText = buildVibeCheckInput(titleData);
           const { answers, usage, model: usedModel } = await callGeminiDecisions(env, inputText, buildVibeCheckQuestions());
-          const dials = summarizeVibeDials(answers);
+          const result = summarizeVibeDials(answers);
           const payload = {
             signals,
-            dials,
-            source: dials ? 'decisions' : 'deterministic-only',
+            dials: result ? { watch: result.watch } : null,
+            tasting: result?.tasting || null,
+            source: result ? 'decisions' : 'deterministic-only',
             model: usedModel,
             usage
           };
-          if (dials) {
+          if (result) {
             VIBE_CHECK_CACHE.set(cacheKey, { payload, expiresAt: Date.now() + VIBE_CHECK_TTL_MS });
             if (VIBE_CHECK_CACHE.size > 200) {
               const firstKey = VIBE_CHECK_CACHE.keys().next().value;
@@ -1228,6 +1324,7 @@ export default {
           return jsonResponse({
             signals,
             dials: null,
+            tasting: null,
             source: 'deterministic-only',
             model: null,
             warning: redactSecrets(err?.message || 'Decisions API unavailable', env)
@@ -1620,22 +1717,44 @@ export default {
         ].filter(Boolean).join('\n');
 
         const thinkingLevel = resolveThinkingLevel(body.thinkingLevel, 'low');
+        const useDecisions = body.useDecisions !== false;
         const narrativeBody = {
           contents: [{ role: 'user', parts: [{ inline_data: { mime_type: img.mimeType, data: img.data } }, { text: prompt }] }],
           tools: [{ google_search: {} }],
           generationConfig: { temperature: 0.3, maxOutputTokens: 4096 }
         };
-        let narrativeResult;
-        try {
-          narrativeResult = await callGemini(env, body.modelOverride, narrativeBody, thinkingLevel);
-        } catch (err) {
-          // If medium/high thinking + Search grounding times out, retry once on low thinking before failing.
-          if (err?.statusCode === 504 && thinkingLevel !== 'low' && thinkingLevel !== 'minimal') {
-            narrativeResult = await callGemini(env, body.modelOverride, narrativeBody, 'low');
-          } else {
+        const narrativeTriageInput = [
+          { inline_data: { mime_type: img.mimeType, data: img.data } },
+          {
+            text: [
+              targetLabel ? `Title hint: ${targetLabel}${body.typeHint ? ` [${body.typeHint}]` : ''}` : '',
+              body.visualSummary ? `Visual summary: ${String(body.visualSummary).slice(0, 600)}` : '',
+              'Classify this film/TV scene pacing, emotional tone, and spoiler risk.'
+            ].filter(Boolean).join('\n')
+          }
+        ];
+        const runNarrativeGen = async () => {
+          try {
+            return await callGemini(env, body.modelOverride, narrativeBody, thinkingLevel);
+          } catch (err) {
+            // If medium/high thinking + Search grounding times out, retry once on low thinking before failing.
+            if (err?.statusCode === 504 && thinkingLevel !== 'low' && thinkingLevel !== 'minimal') {
+              return await callGemini(env, body.modelOverride, narrativeBody, 'low');
+            }
             throw err;
           }
-        }
+        };
+        const [genSettled, decSettled] = await Promise.allSettled([
+          runNarrativeGen(),
+          useDecisions
+            ? callGeminiDecisions(env, narrativeTriageInput, buildNarrativeTriageQuestions(), body.decisionModel)
+            : Promise.resolve(null)
+        ]);
+        if (genSettled.status !== 'fulfilled') throw genSettled.reason;
+        const narrativeResult = genSettled.value;
+        const decisionsTriage = decSettled.status === 'fulfilled' && decSettled.value?.answers
+          ? summarizeNarrativeTriage(decSettled.value.answers, decSettled.value.model)
+          : null;
         const { candidate, model } = narrativeResult;
 
         const text = extractText(candidate);
@@ -1750,8 +1869,9 @@ export default {
           spoilerText: String(parsed.spoilerText || '').trim(),
           narrativeSignificance: String(parsed.narrativeSignificance || '').trim(),
           plainEnglishTakeaway: String(parsed.plainEnglishTakeaway || '').trim(),
-          pacingLabel: String(parsed.pacingLabel || '').trim(),
-          emotionalTone: String(parsed.emotionalTone || '').trim(),
+          pacingLabel: String(parsed.pacingLabel || '').trim() || decisionsTriage?.pacing?.label || '',
+          emotionalTone: String(parsed.emotionalTone || '').trim() || decisionsTriage?.emotionalTone?.label || '',
+          ...(decisionsTriage ? { decisionsTriage } : {}),
           currentFramePositionPct: framePos,
           characters: rawChars,
           storyBeats: beats,

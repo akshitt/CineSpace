@@ -26,14 +26,14 @@ Stored in `akshitt/CineSpace` on branch `data` (managed via `worker/lib/github_d
 - `GET /api/search?q=...`
 - `GET /api/title/:type/:imdbId` (series include TVMaze episode ratings + `pulse` summary)
 - `GET /api/title/:type/:imdbId/enrich?title=...&year=...`
-- `POST /api/title/:type/:imdbId/vibecheck` — Deterministic Critic vs. Crowd & Pedigree badges + 9-dial Watch/Cinema Taste profile via `gemini-decision-2` Decisions API (6h isolate cache, graceful fallback)
+- `POST /api/title/:type/:imdbId/vibecheck` — Deterministic Critic vs. Crowd & Pedigree badges + 3 vertically stacked cockpit Watch Dials (`pacing`, `weight`, `endingPayoff`) & Tasting Notes (`palette` top-3, `finish`, `bestServed`) via `gemini-decision-2` Decisions API (6h isolate cache, graceful fallback)
 - `GET /api/title/series/:imdbId/reviews?title=...&season=...`
 - `GET /api/watchlist` | `POST /api/watchlist/toggle` | `DELETE /api/watchlist/:imdbId`
 - `GET /api/history` | `POST /api/history` | `DELETE /api/history` | `DELETE /api/history/:imdbId`
 - `GET /api/frames/config`
 - `GET /api/frames` | `POST /api/frames` | `DELETE /api/frames/:id`
 - `POST /api/frames/analyze/triage` — Fast zero-output-token Gemini Decisions API (`gemini-decision-2`) MCQ/binary/rubric triage
-- `POST /api/frames/analyze/visual` | `POST /api/frames/analyze/narrative` (supports `thinkingLevel`: `low|medium|high`; visual runs Decisions triage in parallel with graceful fallback)
+- `POST /api/frames/analyze/visual` | `POST /api/frames/analyze/narrative` (supports `thinkingLevel`: `low|medium|high`; both run `gemini-decision-2` Decisions API triage in parallel via `Promise.allSettled` with graceful fallback)
 - `GET /api/subs/languages`
 - `POST /api/subs/search` | `POST /api/subs/search-stream` (NDJSON)
 - `POST /api/subs/preview` | `POST /api/subs/download` (raw bytes + `Content-Disposition`)

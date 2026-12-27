@@ -2644,177 +2644,280 @@ html[data-theme="light"] .pm-chip.tone-info {
   border-bottom: 1px solid var(--theme-border);
 }
 
-/* Segmented Pill Meters (Watch Dials) */
-.vc-meters-list {
+/* Vertically Stacked Cockpit Needle Dials (Watch Dials) */
+.vc-dials-stack {
   display: flex;
   flex-direction: column;
-  gap: 0.95rem;
+  gap: 0.75rem;
 }
 
-.vc-meter {
+.vc-dial-card {
+  border-radius: 14px;
+  border: 1px solid var(--theme-border);
+  background: var(--theme-surface-soft);
+  padding: 0.85rem 1rem 0.75rem;
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
+  gap: 0.2rem;
 }
 
-.vc-meter-head {
+.vc-dial-head {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
   gap: 0.5rem;
 }
 
-.vc-meter-name {
+.vc-dial-name {
   font-size: 0.88rem;
   font-weight: 600;
   color: var(--text-main);
 }
 
-.vc-meter-score {
-  font-family: var(--font-mono);
-  font-size: 0.78rem;
-  color: var(--text-muted);
-}
-
-.vc-segs {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 0.35rem;
-}
-
-.vc-seg {
-  height: 10px;
-  border-radius: 999px;
-  background: var(--theme-surface-soft);
-  border: 1px solid var(--theme-border);
-  transition: background 240ms ease, border-color 240ms ease;
-}
-
-.vc-seg.is-on {
-  background: var(--theme-primary);
-  border-color: transparent;
-}
-
-.vc-meter-poles {
-  display: flex;
-  justify-content: space-between;
-  gap: 0.75rem;
-  font-size: 0.79rem;
-  color: var(--text-muted);
-}
-
-.vc-meter-poles .is-dom {
-  color: var(--text-main);
+.vc-dial-tendency {
+  font-size: 0.74rem;
   font-weight: 600;
+  color: var(--text-muted);
+  letter-spacing: 0.02em;
 }
 
-/* SVG Diamond Radar (Cinema Taste) */
-.vc-radar-wrap {
+.vc-dial-tendency.is-active {
+  color: var(--theme-primary);
+}
+
+.vc-gauge-wrap {
   display: flex;
   justify-content: center;
   align-items: center;
-  padding: 0.5rem 0 0.25rem;
+  padding: 0.1rem 0 0;
 }
 
-.vc-radar-svg {
+.vc-gauge-svg {
   width: 100%;
-  max-width: 390px;
+  max-width: 230px;
   height: auto;
+  display: block;
   overflow: visible;
 }
 
-.vc-radar-ring {
-  fill: var(--theme-surface-soft);
-  fill-opacity: 0.45;
-  stroke: var(--theme-border);
-  stroke-width: 1.1;
-}
-
-.vc-radar-ring-inner {
+.vc-gauge-track {
   fill: none;
-  stroke-dasharray: 3 3;
-}
-
-.vc-radar-spoke {
   stroke: var(--theme-border);
-  stroke-width: 1;
+  stroke-width: 6.5;
+  stroke-linecap: round;
 }
 
-.vc-radar-shape {
-  fill: var(--theme-primary);
-  fill-opacity: 0.28;
+.vc-gauge-tick {
+  stroke: var(--text-muted);
+  stroke-opacity: 0.45;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+}
+
+.vc-gauge-tick-mid {
+  stroke: var(--text-main);
+  stroke-opacity: 0.72;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+}
+
+.vc-gauge-sweep {
+  fill: none;
   stroke: var(--theme-primary);
-  stroke-width: 2.2;
-  stroke-linejoin: round;
+  stroke-width: 6.5;
+  stroke-linecap: round;
+  transition: d 320ms ease;
 }
 
-.vc-radar-dot {
-  fill: var(--theme-primary);
-  stroke: var(--theme-surface);
-  stroke-width: 2;
+.vc-gauge-needle-group {
+  transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.vc-radar-axis {
-  font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  fill: var(--text-muted);
-}
-
-.vc-radar-val {
-  font-size: 12px;
-  font-weight: 600;
+.vc-gauge-needle {
   fill: var(--text-main);
 }
 
-.vc-radar-legend {
+.vc-gauge-pivot {
+  fill: var(--theme-primary);
+  stroke: var(--theme-surface);
+  stroke-width: 2.2;
+}
+
+.vc-dial-poles {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.45rem 0.7rem;
-}
-
-.vc-radar-chip {
-  padding: 0.42rem 0.6rem;
-  border-radius: 10px;
-  border: 1px solid var(--theme-border);
-  background: var(--theme-surface-soft);
-  display: flex;
-  flex-direction: column;
-  gap: 0.1rem;
-}
-
-.vc-rc-name {
-  font-size: 0.72rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: baseline;
+  gap: 0.5rem;
+  font-size: 0.76rem;
   color: var(--text-muted);
+  margin-top: 0.1rem;
 }
 
-.vc-rc-poles {
-  font-size: 0.78rem;
-  color: var(--text-muted);
+.vc-dial-poles span:last-child {
+  text-align: right;
 }
 
-.vc-rc-poles em {
-  font-style: normal;
-}
-
-.vc-rc-poles em.is-dom {
+.vc-dial-poles .is-dom {
   color: var(--text-main);
   font-weight: 600;
 }
 
-.vc-skeleton {
-  height: 36px;
-  border-radius: 10px;
+.vc-dial-score {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  opacity: 0.85;
+}
+
+/* Tasting Notes Editorial Card */
+.vc-tasting-card {
+  border-radius: 16px;
+  border: 1px solid var(--theme-border);
+  background: var(--theme-surface-soft);
+  padding: 1.15rem 1.2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.15rem;
+}
+
+.vc-tasting-block {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.vc-tasting-kicker {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--text-muted);
+}
+
+.vc-palette-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.vc-note-pill {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  border-radius: 12px;
+  border: 1px solid var(--theme-border);
+  padding: 0.62rem 0.9rem;
+  background: var(--theme-surface);
+  transition: border-color 180ms ease, background 180ms ease;
+}
+
+.vc-note-pill.is-primary {
+  background: color-mix(in srgb, var(--theme-primary) 16%, var(--theme-surface));
+  border-color: color-mix(in srgb, var(--theme-primary) 42%, var(--theme-border));
+}
+
+.vc-note-pill.is-mid {
+  background: color-mix(in srgb, var(--theme-primary) 7%, var(--theme-surface));
+  border-color: color-mix(in srgb, var(--theme-primary) 22%, var(--theme-border));
+}
+
+.vc-note-pill.is-under {
+  background: transparent;
+  border-color: var(--theme-border);
+}
+
+.vc-note-label {
+  font-weight: 600;
+  color: var(--text-main);
+}
+
+.vc-note-pill.is-primary .vc-note-label {
+  font-size: 1.02rem;
+}
+
+.vc-note-pill.is-mid .vc-note-label {
+  font-size: 0.94rem;
+}
+
+.vc-note-pill.is-under .vc-note-label {
+  font-size: 0.88rem;
+  color: var(--text-muted);
+}
+
+.vc-note-tier {
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.vc-finish-box {
+  border-radius: 12px;
+  border: 1px solid var(--theme-border);
+  background: var(--theme-surface);
+  padding: 0.8rem 0.95rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  border-left: 3px solid var(--theme-primary);
+}
+
+.vc-finish-label {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--text-main);
+}
+
+.vc-finish-note {
+  font-size: 0.83rem;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
+.vc-served-block {
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--theme-border);
+}
+
+.vc-served-row {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-size: 0.86rem;
+  font-weight: 500;
+  color: var(--text-main);
+}
+
+.vc-served-icon {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  border: 1px solid var(--theme-border);
+  background: var(--theme-surface);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--theme-primary);
+  flex-shrink: 0;
+}
+
+.vc-served-text {
+  line-height: 1.35;
+}
+
+.vc-skeleton-dial {
+  height: 146px;
+  border-radius: 14px;
   background: linear-gradient(90deg, var(--theme-surface-soft) 25%, var(--theme-border) 50%, var(--theme-surface-soft) 75%);
   background-size: 200% 100%;
   animation: cs-shimmer 1.4s ease-in-out infinite;
 }
 
-.vc-skeleton-radar {
-  height: 230px;
+.vc-skeleton-tasting {
+  height: 360px;
   border-radius: 16px;
   background: linear-gradient(90deg, var(--theme-surface-soft) 25%, var(--theme-border) 50%, var(--theme-surface-soft) 75%);
   background-size: 200% 100%;
@@ -3018,8 +3121,5 @@ html[data-theme="light"] .pm-chip.tone-info {
   }
   .pulsemap-bars {
     min-width: 100%;
-  }
-  .vc-radar-legend {
-    grid-template-columns: 1fr;
   }
 }
