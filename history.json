@@ -1,7 +1,15 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-27T10:07:48.154Z",
+  "updatedAt": "2026-12-27T10:08:49.786Z",
   "items": [
+    {
+      "imdbId": "tt21906238",
+      "type": "series",
+      "title": "Rivals",
+      "year": "2024",
+      "poster": "https://images.metahub.space/poster/small/tt21906238/img",
+      "viewedAt": "2026-12-27T10:08:49.786Z"
+    },
     {
       "imdbId": "tt21375036",
       "type": "series",
@@ -153,14 +161,6 @@
       "year": "2024",
       "poster": "https://images.metahub.space/poster/small/tt21908964/img",
       "viewedAt": "2026-12-21T15:33:39.314Z"
-    },
-    {
-      "imdbId": "tt0903747",
-      "type": "series",
-      "title": "Breaking Bad",
-      "year": "2008",
-      "poster": "https://images.metahub.space/poster/small/tt0903747/img",
-      "viewedAt": "2026-12-17T04:55:27.029Z"
     }
   ]
 }
