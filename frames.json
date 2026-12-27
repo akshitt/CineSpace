@@ -1,7 +1,226 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-25T15:46:29.648Z",
+  "updatedAt": "2026-12-27T04:59:18.487Z",
   "items": [
+    {
+      "id": "fa_1798347557919_da7294",
+      "createdAt": "2026-12-27T04:59:17.919Z",
+      "imdbId": null,
+      "title": "The Red King",
+      "year": "2024",
+      "type": "series",
+      "thumbnail": "data:image/jpeg;base64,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",
+      "visual": {
+        "model": "gemini-helium",
+        "detectedTitle": "The Red King",
+        "detectedYear": "2024",
+        "detectedType": "series",
+        "confidence": "medium",
+        "sceneSummary": "A police officer and a man in a green shirt stand side by side inside a yellow-walled hallway, staring intently toward the camera.",
+        "colors": [
+          {
+            "name": "Mustard Yellow",
+            "hex": "#B59446",
+            "percentage": 28,
+            "role": "background walls"
+          },
+          {
+            "name": "Deep Navy",
+            "hex": "#1A2330",
+            "percentage": 24,
+            "role": "outerwear clothing"
+          },
+          {
+            "name": "Forest Green",
+            "hex": "#2D5842",
+            "percentage": 18,
+            "role": "shirt and trim"
+          },
+          {
+            "name": "Warm Skin",
+            "hex": "#9F7459",
+            "percentage": 16,
+            "role": "subjects faces"
+          },
+          {
+            "name": "Sage Green",
+            "hex": "#81937C",
+            "percentage": 9,
+            "role": "background door"
+          },
+          {
+            "name": "Exit Emerald",
+            "hex": "#1E6B47",
+            "percentage": 5,
+            "role": "overhead sign"
+          }
+        ],
+        "colorHarmony": {
+          "type": "Teal & Orange",
+          "explanation": "Warm mustard walls contrast sharply against cool dark greens and deep navy clothing."
+        },
+        "composition": {
+          "style": "Dual-Plane Balance",
+          "techniques": [
+            "Symmetrical two-shot",
+            "Shallow depth",
+            "Framing doorway",
+            "Direct gaze"
+          ],
+          "framing": "Tight two-shot positioning both subjects symmetrically in center.",
+          "aspectRatioEstimate": "1.78:1 (16:9)",
+          "depthLayers": [
+            "Subjects in foreground",
+            "Doorway in midground",
+            "Exit sign background"
+          ],
+          "focalPoint": {
+            "x": 46,
+            "y": 36,
+            "description": "Both characters' tense facial expressions."
+          },
+          "note": "Door frame subtly isolates the woman while both stare intensely toward camera."
+        },
+        "lighting": {
+          "style": "Window Key",
+          "mood": "Paranoid Tension",
+          "keyDirection": "Front key",
+          "contrastRatio": "Balanced (4:1)",
+          "colorTemperature": "Warm 3200K + Cool 5600K",
+          "quality": "Feathered wrap",
+          "practicalSources": [
+            "Wall sconce",
+            "Exit sign",
+            "Overhead ceiling light"
+          ],
+          "note": "Soft overhead light shapes faces while warm sconces create cozy background glow."
+        },
+        "lensSpecs": {
+          "focalLengthEstimate": "40–50mm",
+          "apertureEstimate": "f/2.0–2.8",
+          "depthOfField": "Shallow",
+          "shotScale": "Two-Shot",
+          "cameraAngle": "Eye Level",
+          "cameraMovementCues": "Locked-off static frame",
+          "filmLookEstimate": "Clean digital cinema",
+          "note": "Shallow focus separates both subjects cleanly from the soft green hallway."
+        },
+        "triage": {
+          "isFilmFrame": {
+            "yes": true,
+            "probability": 0.983,
+            "confidence": 0.983
+          },
+          "isSpoilerRisk": {
+            "yes": false,
+            "probability": 0.107,
+            "confidence": 0.893
+          },
+          "visualComplexity": {
+            "score": 1.7,
+            "confidence": 0.691
+          },
+          "emotionalIntensity": {
+            "score": 2.01,
+            "confidence": 0.762
+          },
+          "recommendedThinking": "medium",
+          "choices": {
+            "detected_type": {
+              "key": "series",
+              "label": "series",
+              "probability": 0.807,
+              "confidence": 0.807
+            },
+            "shot_scale": {
+              "key": "two_shot",
+              "label": "Two-Shot",
+              "probability": 0.487,
+              "confidence": 0.487
+            },
+            "key_direction": {
+              "key": "front_flat",
+              "label": "Front key",
+              "probability": 0.182,
+              "confidence": 0.182
+            },
+            "contrast_ratio": {
+              "key": "medium_4_1",
+              "label": "Balanced (4:1)",
+              "probability": 0.305,
+              "confidence": 0.305
+            },
+            "focal_length": {
+              "key": "normal_40_50",
+              "label": "40–50mm",
+              "probability": 0.411,
+              "confidence": 0.411
+            },
+            "aperture": {
+              "key": "fast_mid",
+              "label": "f/2.0–2.8",
+              "probability": 0.342,
+              "confidence": 0.342
+            },
+            "camera_angle": {
+              "key": "eye_level",
+              "label": "Eye Level",
+              "probability": 0.8,
+              "confidence": 0.8
+            },
+            "lighting_style": {
+              "key": "motivated_window",
+              "label": "Window Key",
+              "probability": 0.223,
+              "confidence": 0.223
+            },
+            "lighting_mood": {
+              "key": "paranoid_thriller",
+              "label": "Paranoid Tension",
+              "probability": 0.207,
+              "confidence": 0.207
+            },
+            "lighting_quality": {
+              "key": "feathered_soft",
+              "label": "Feathered wrap",
+              "probability": 0.26,
+              "confidence": 0.26
+            },
+            "color_harmony": {
+              "key": "teal_and_orange",
+              "label": "Teal & Orange",
+              "probability": 0.401,
+              "confidence": 0.401
+            },
+            "composition_style": {
+              "key": "split_diopter_feel",
+              "label": "Dual-Plane Balance",
+              "probability": 0.314,
+              "confidence": 0.314
+            },
+            "depth_of_field": {
+              "key": "shallow",
+              "label": "Shallow",
+              "probability": 0.285,
+              "confidence": 0.285
+            },
+            "aspect_ratio": {
+              "key": "standard_178",
+              "label": "1.78:1 (16:9)",
+              "probability": 0.891,
+              "confidence": 0.891
+            },
+            "recommended_thinking": {
+              "key": "medium",
+              "label": "medium",
+              "probability": 0.434,
+              "confidence": 0.434
+            }
+          }
+        }
+      },
+      "narrative": null
+    },
     {
       "id": "fa_1798213588493_24a331",
       "createdAt": "2026-12-25T15:46:28.493Z",
