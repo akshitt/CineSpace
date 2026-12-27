@@ -1,7 +1,15 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-27T09:44:23.207Z",
+  "updatedAt": "2026-12-27T09:47:02.318Z",
   "items": [
+    {
+      "imdbId": "tt7768192",
+      "type": "series",
+      "title": "Dublin Murders",
+      "year": "2019",
+      "poster": "https://images.metahub.space/poster/small/tt7768192/img",
+      "viewedAt": "2026-12-27T09:47:02.318Z"
+    },
     {
       "imdbId": "tt36458982",
       "type": "series",
@@ -153,14 +161,6 @@
       "year": "2021",
       "poster": "https://images.metahub.space/poster/small/tt9243804/img",
       "viewedAt": "2026-12-15T15:36:28.020Z"
-    },
-    {
-      "imdbId": "tt21822590",
-      "type": "series",
-      "title": "The Woman in the Wall",
-      "year": "2023",
-      "poster": "https://images.metahub.space/poster/small/tt21822590/img",
-      "viewedAt": "2026-12-15T14:44:15.749Z"
     }
   ]
 }
