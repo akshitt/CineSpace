@@ -1,7 +1,15 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-27T10:10:09.169Z",
+  "updatedAt": "2026-12-27T10:45:17.758Z",
   "items": [
+    {
+      "imdbId": "tt21906238",
+      "type": "series",
+      "title": "Rivals",
+      "year": "2024",
+      "poster": "https://images.metahub.space/poster/small/tt21906238/img",
+      "viewedAt": "2026-12-27T10:45:17.758Z"
+    },
     {
       "imdbId": "tt21375036",
       "type": "series",
@@ -9,14 +17,6 @@
       "year": "2024",
       "poster": "https://images.metahub.space/poster/small/tt21375036/img",
       "viewedAt": "2026-12-27T10:10:09.169Z"
-    },
-    {
-      "imdbId": "tt21906238",
-      "type": "series",
-      "title": "Rivals",
-      "year": "2024",
-      "poster": "https://images.metahub.space/poster/small/tt21906238/img",
-      "viewedAt": "2026-12-27T10:08:49.786Z"
     },
     {
       "imdbId": "tt14690344",
