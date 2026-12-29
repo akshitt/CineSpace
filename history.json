@@ -1,7 +1,15 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-29T08:27:02.509Z",
+  "updatedAt": "2026-12-29T10:02:41.568Z",
   "items": [
+    {
+      "imdbId": "tt20285780",
+      "type": "series",
+      "title": "The Artful Dodger",
+      "year": "2023",
+      "poster": "https://images.metahub.space/poster/small/tt20285780/img",
+      "viewedAt": "2026-12-29T10:02:41.568Z"
+    },
     {
       "imdbId": "tt14022350",
       "type": "series",
@@ -9,14 +17,6 @@
       "year": "2022",
       "poster": "https://images.metahub.space/poster/small/tt14022350/img",
       "viewedAt": "2026-12-29T08:27:02.509Z"
-    },
-    {
-      "imdbId": "tt20285780",
-      "type": "series",
-      "title": "The Artful Dodger",
-      "year": "2023",
-      "poster": "https://images.metahub.space/poster/small/tt20285780/img",
-      "viewedAt": "2026-12-29T04:47:05.043Z"
     },
     {
       "imdbId": "tt11379456",
