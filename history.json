@@ -1,7 +1,15 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-29T11:25:42.885Z",
+  "updatedAt": "2026-12-29T13:52:19.000Z",
   "items": [
+    {
+      "imdbId": "tt31322085",
+      "type": "series",
+      "title": "Sherlock & Daughter",
+      "year": "2025",
+      "poster": "https://images.metahub.space/poster/small/tt31322085/img",
+      "viewedAt": "2026-12-29T13:52:19.000Z"
+    },
     {
       "imdbId": "tt1856101",
       "type": "movie",
@@ -153,14 +161,6 @@
       "year": "2023",
       "poster": "https://images.metahub.space/poster/small/tt18974452/img",
       "viewedAt": "2026-12-24T06:07:29.796Z"
-    },
-    {
-      "imdbId": "tt40855841",
-      "type": "movie",
-      "title": "Nayi Naveli",
-      "year": "2026",
-      "poster": "https://images.metahub.space/poster/small/tt40855841/img",
-      "viewedAt": "2026-12-24T05:22:09.884Z"
     }
   ]
 }
