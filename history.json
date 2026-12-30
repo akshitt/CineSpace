@@ -1,7 +1,15 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-30T02:29:46.179Z",
+  "updatedAt": "2026-12-30T02:30:03.141Z",
   "items": [
+    {
+      "imdbId": "tt2235759",
+      "type": "series",
+      "title": "The Great",
+      "year": "2020",
+      "poster": "https://images.metahub.space/poster/small/tt2235759/img",
+      "viewedAt": "2026-12-30T02:30:03.141Z"
+    },
     {
       "imdbId": "tt31322085",
       "type": "series",
@@ -81,14 +89,6 @@
       "year": "2024",
       "poster": "https://images.metahub.space/poster/small/tt21906238/img",
       "viewedAt": "2026-12-27T10:45:17.758Z"
-    },
-    {
-      "imdbId": "tt2235759",
-      "type": "series",
-      "title": "The Great",
-      "year": "2020",
-      "poster": "https://images.metahub.space/poster/small/tt2235759/img",
-      "viewedAt": "2026-12-27T10:02:27.913Z"
     },
     {
       "imdbId": "tt36458982",
