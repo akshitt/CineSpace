@@ -1,7 +1,15 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-31T20:20:05.840Z",
+  "updatedAt": "2027-01-01T17:40:34.569Z",
   "items": [
+    {
+      "imdbId": "tt33368679",
+      "type": "series",
+      "title": "Mozart: Rise of a Genius",
+      "year": "2024",
+      "poster": "https://live.metahub.space/poster/small/tt33368679/img",
+      "viewedAt": "2027-01-01T17:40:34.569Z"
+    },
     {
       "imdbId": "tt20285780",
       "type": "series",
@@ -153,14 +161,6 @@
       "year": "2026",
       "poster": "https://images.metahub.space/poster/small/tt8014982/img",
       "viewedAt": "2026-12-24T15:04:52.693Z"
-    },
-    {
-      "imdbId": "tt18974452",
-      "type": "series",
-      "title": "Such Brave Girls",
-      "year": "2023",
-      "poster": "https://images.metahub.space/poster/small/tt18974452/img",
-      "viewedAt": "2026-12-24T06:07:29.796Z"
     }
   ]
 }
